@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Aplikasi Pengecekan Jurnal Predator, Discontinue, dan Hijacked - Cek keamanan jurnal sebelum submit">
+    <title>JurnalCheck - Detektor Jurnal Predator & Berbahaya</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="M9 12l2 2 4-4"/>
+                    </svg>
+                    <span class="logo-text">JurnalCheck</span>
+                </div>
+                <div class="header-badges">
+                    <span class="badge badge-info">Database: Google Sheets</span>
+                    <span class="badge badge-warning">Ref: Stop Predatory Journals</span>
+                </div>
+            </div>
+            <nav class="nav-tabs" role="tablist">
+                <button class="nav-tab active" role="tab" data-tab="search" aria-selected="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <path d="M21 21l-4.35-4.35"/>
+                    </svg>
+                    Cek Jurnal
+                </button>
+                <button class="nav-tab" role="tab" data-tab="database" aria-selected="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                    Database
+                </button>
+                <button class="nav-tab" role="tab" data-tab="guide" aria-selected="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 16v-4M12 8h.01"/>
+                    </svg>
+                    Panduan
+                </button>
+            </nav>
+        </header>
+
+        <main class="main-content">
+            <section class="tab-panel active" id="tab-search" role="tabpanel">
+                <div class="search-container">
+                    <div class="search-card">
+                        <div class="search-header">
+                            <h1>Cek Status Jurnal</h1>
+                            <p class="search-subtitle">Masukkan nama jurnal, URL, ISSN, atau publisher untuk memeriksa apakah jurnal tersebut predator, discontinue, atau hijacked</p>
+                        </div>
+                        
+                        <form id="search-form" class="search-form">
+                            <div class="input-group">
+                                <label for="search-input" class="visually-hidden">Nama Jurnal / URL / ISSN / Publisher</label>
+                                <div class="input-wrapper">
+                                    <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="11" cy="11" r="8"/>
+                                        <path d="M21 21l-4.35-4.35"/>
+                                    </svg>
+                                    <input 
+                                        type="text" 
+                                        id="search-input" 
+                                        name="query"
+                                        placeholder="Contoh: International Journal of Advanced Research, https://example.com, 1234-5678, OMICS International"
+                                        autocomplete="off"
+                                        required
+                                    >
+                                    <button type="button" class="clear-btn" id="clear-btn" aria-label="Hapus input">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M18 6L6 18M6 6l12 12"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="search-options" style="flex-direction: row; gap: 0.75rem; flex-wrap: wrap; justify-content: center; margin-top: 0.75rem;">
+                                <select id="search-type-filter" style="padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 0.5rem; font-size: 0.875rem; background: white; color: var(--text-main); cursor: pointer; min-width: 180px;">
+                                    <option value="auto">🔍 Auto-deteksi (Semua)</option>
+                                    <option value="journal">📚 Nama Jurnal</option>
+                                    <option value="publisher">🏢 Nama Publisher</option>
+                                    <option value="issn">📋 ISSN / DOI</option>
+                                    <option value="url">🔗 Link Jurnal</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-lg" id="search-btn">
+                                <span class="btn-text">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="11" cy="11" r="8"/>
+                                        <path d="M21 21l-4.35-4.35"/>
+                                    </svg>
+                                    Periksa Jurnal
+                                </span>
+                                <span class="btn-loading hidden">
+                                    <svg class="spinner" viewBox="0 0 24 24">
+                                        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="31.4 31.4" stroke-linecap="round"/>
+                                    </svg>
+                                    Memeriksa...
+                                </span>
+                            </button>
+                        </form>
+
+                        <div class="quick-examples">
+                            <span class="examples-label">Contoh pencarian cepat:</span>
+                            <div class="example-chips">
+                                <button type="button" class="example-chip" data-query="International Journal of Advanced Research">IJAR</button>
+                                <button type="button" class="example-chip" data-query="OMICS International">OMICS</button>
+                                <button type="button" class="example-chip" data-query="Academic Journals">Academic Journals</button>
+                                <button type="button" class="example-chip" data-query="Heliyon">Heliyon (Discontinued)</button>
+                                <button type="button" class="example-chip" data-query="2277-7935">ISSN Discontinued</button>
+                                <button type="button" class="example-chip" data-query="10.1007">ISSN/DOI</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="results-area" class="results-area hidden">
+                    </div>
+
+                    <div id="history-section" class="search-card mt-6 hidden" style="padding: 1.5rem; text-align: left;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                            <h3 style="font-size: 1.1rem; font-weight: 700;">Riwayat Pengecekan Terakhir</h3>
+                            <button id="clear-history-btn" class="btn btn-secondary text-xs" style="padding: 0.25rem 0.75rem;">Hapus Riwayat</button>
+                        </div>
+                        <div id="history-list" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="tab-panel" id="tab-database" role="tabpanel">
+                <div class="database-container">
+                    <div class="database-header">
+                        <h2>Database Jurnal & Publisher</h2>
+                        <p>Kelola dan lihat data jurnal predator, discontinue, dan hijacked dari Google Sheets</p>
+                    </div>
+                    
+                    <div class="database-controls">
+                        <div class="filter-group">
+                            <select id="type-filter" class="select-input">
+                                <option value="all">Semua Jenis</option>
+                                <option value="predatory">Predatory</option>
+                                <option value="hijacked">Hijacked</option>
+                                <option value="discontinued">Discontinued</option>
+                            </select>
+                            <input type="text" id="db-search" class="search-input" placeholder="Cari dalam database...">
+                        </div>
+                        <button class="btn btn-secondary" id="sync-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M23 4v6h-6M1 20v-6h6"/>
+                                <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
+                            </svg>
+                            Sinkronkan dari Google Sheets
+                        </button>
+                    </div>
+
+                    <div class="database-stats">
+                        <div class="stat-card">
+                            <span class="stat-number" id="stat-journals">0</span>
+                            <span class="stat-label">Jurnal Predator</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-number" id="stat-publishers">0</span>
+                            <span class="stat-label">Publisher Predator</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-number" id="stat-hijacked">0</span>
+                            <span class="stat-label">Jurnal Hijacked</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-number" id="stat-discontinued">0</span>
+                            <span class="stat-label">Discontinued</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-number" id="stat-last-update">-</span>
+                            <span class="stat-label">Terakhir Update</span>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <div style="padding: 0.75rem 1rem; background: var(--primary-light); border-radius: 0.5rem; margin-bottom: 1rem; font-size: 0.875rem;">
+                            <strong>Total:</strong> <span id="db-total-count">0</span> item ditemukan
+                        </div>
+                        <table id="database-table" class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>Jenis</th>
+                                    <th>Nama / Judul</th>
+                                    <th>Link</th>
+                                    <th>ISSN</th>
+                                    <th>Publisher</th>
+                                    <th>Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="database-body">
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="pagination" id="pagination">
+                    </div>
+                </div>
+            </section>
+
+            <section class="tab-panel" id="tab-guide" role="tabpanel">
+                <div class="guide-container">
+                    <h2>Panduan Penggunaan & Edukasi</h2>
+                    
+                    <div class="guide-grid">
+                        <article class="guide-card">
+                            <div class="guide-icon danger">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                    <path d="M12 9v4M12 17h.01"/>
+                                </svg>
+                            </div>
+                            <h3>Jurnal Predator (Predatory Journals)</h3>
+                            <p>Jurnal yang mengeksploitasi model Open Access dengan mengutamakan keuntungan finansial rather than scholarly quality. Ciri-ciri:</p>
+                            <ul>
+                                <li>Peer review palsu atau tidak ada</li>
+                                <bi>Biaya publikasi tinggi tanpa layanan berkualitas</li>
+                                <li>Website tidak profesional, typo banyak</li>
+                                <li>Klaim impact factor palsu</li>
+                                <li>Editorial board fiktif</li>
+                                <li>Spam email agresif untuk submit</li>
+                            </ul>
+                        </article>
+
+                        <article class="guide-card">
+                            <div class="guide-icon warning">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="M12 8v4M12 16h.01"/>
+                                </svg>
+                            </div>
+                            <h3>Jurnal Discontinued (Dihentikan Scopus)</h3>
+                            <p>Jurnal yang pengindeksannya telah dihentikan di Scopus. Data merujuk ke <a href="https://cekjurnal.id/discontinued-scopus" target="_blank" style="color: var(--primary);">cekjurnal.id</a>. Jenis perubahan:</p>
+                            <ul>
+                                <li><strong>Discontinuation</strong> - Jurnal dihentikan total, tidak lagi terindeks</li>
+                                <li><strong>Change Policy</strong> - Kebijakan jurnal berubah (misal: pindah ke open access)</li>
+                                <li>Publisher menghentikan publikasi atau berubah model bisnis</li>
+                                <li>Tidak memenuhi standar kualitas/akreditasi</li>
+                                <li>Digabung dengan jurnal lain atau kehilangan akreditasi</li>
+                            </ul>
+                            <div class="guide-note" style="background: #fffbeb; padding: 1rem; border-radius: 0.5rem; border: 1px solid #fde68a; margin-top: 0.75rem;">
+                                <p style="font-weight: 600; color: #92400e; margin-bottom: 0.5rem;">⚠️ PENTING:</p>
+                                <ul style="padding-left: 1.25rem; margin-bottom: 0; color: #78350f;">
+                                    <li>Artikel yang sudah terbit <strong>SEBELUM</strong> tanggal discontinued tetap valid dan terindeks di Scopus</li>
+                                    <li>Jurnal ini <strong>TIDAK LAGI</strong> menerima submission baru untuk indeksasi Scopus</li>
+                                    <li>Verifikasi status terbaru di <a href="https://www.scopus.com/sourceid" target="_blank" style="color: var(--primary);">Scopus Source List</a> atau <a href="https://cekjurnal.id/discontinued-scopus" target="_blank" style="color: var(--primary);">cekjurnal.id</a></li>
+                                </ul>
+                            </div>
+                        </article>
+
+                        <article class="guide-card">
+                            <div class="guide-icon danger">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                    <path d="M9 12l2 2 4-4"/>
+                                    <path d="M12 1l2 2 4-4"/>
+                                </svg>
+                            </div>
+                            <h3>Jurnal Hijacked (Cloned Journals)</h3>
+                            <p>Jurnal palsu yang meniru jurnal legitim (mencuri nama, ISSN, website). Ciri-ciri:</p>
+                            <ul>
+                                <li>URL mirip tapi beda domain (.com vs .org)</li>
+                                <li>ISSN sama tapi website beda</li>
+                                <li>Kontak email tidak resmi (Gmail, Yahoo)</li>
+                                <li>Template website dicopy paste</li>
+                                <li>Tidak ada di website publisher asli</li>
+                            </ul>
+                        </article>
+
+                        <article class="guide-card">
+                            <div class="guide-icon info">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="M12 16v-4M12 8h.01"/>
+                                </svg>
+                            </div>
+                            <h3>Cara Verifikasi Manual</h3>
+                            <ol>
+                                <li>Cek ISSN di <a href="https://portal.issn.org/" target="_blank">ISSN Portal</a></li>
+                                <li>Cek indeks di Scopus/Web of Science/DOAJ</li>
+                                <li>Verifikasi website publisher resmi</li>
+                                <li>Cek editorial board di LinkedIn/Google Scholar</li>
+                                <li>Cari review di <a href="https://www.reviewercredits.io/" target="_blank">ReviewerCredits</a></li>
+                                <li>Gunakan <a href="https://thinkchecksubmit.org/" target="_blank">ThinkCheckSubmit</a></li>
+                            </ol>
+                        </article>
+                    </div>
+
+                    <div class="guide-section">
+                        <h3>Sistem Skor Risiko JurnalCheck</h3>
+                        <div class="score-explanation">
+                            <div class="score-item">
+                                <div class="score-badge score-critical">90-100</div>
+                                <div>
+                                    <strong>Sangat Berbahaya (Critical)</strong> - Jurnal predator terkonfirmasi, hijacked, atau di blacklist. <span class="recommendation">JANGAN SUBMIT</span>
+                                </div>
+                            </div>
+                            <div class="score-item">
+                                <div class="score-badge score-high">70-89</div>
+                                <div>
+                                    <strong>Risiko Tinggi (High Risk)</strong> - Indikator kuat predator, publisher bermasalah, atau discontinued. <span class="recommendation">HINDARI</span>
+                                </div>
+                            </div>
+                            <div class="score-item">
+                                <div class="score-badge score-medium">40-69</div>
+                                <div>
+                                    <strong>Risiko Sedang (Medium Risk)</strong> - Beberapa red flag, perlu verifikasi manual lebih lanjut. <span class="recommendation">HATI-HATI</span>
+                                </div>
+                            </div>
+                            <div class="score-item">
+                                <div class="score-badge score-low">10-39</div>
+                                <div>
+                                    <strong>Risiko Rendah (Low Risk)</strong> - Minimal indikator, tapi tetap verifikasi. <span class="recommendation">VERIFIKASI</span>
+                                </div>
+                            </div>
+                            <div class="score-item">
+                                <div class="score-badge score-safe">0-9</div>
+                                <div>
+                                    <strong>Aman (Safe)</strong> - Tidak ditemukan di database predator. <span class="recommendation">RELATIF AMAN</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="guide-section" id="guide-google-sheets" style="display: none;">
+                        <h3>Konfigurasi Google Sheets</h3>
+                        <div class="setup-guide">
+                            <h4>Struktur Sheet yang Diperlukan:</h4>
+                            <div class="sheet-tabs">
+                                <button class="sheet-tab active" data-sheet="journals">Jurnal Predator</button>
+                                <button class="sheet-tab" data-sheet="publishers">Publisher Predator</button>
+                                <button class="sheet-tab" data-sheet="hijacked">Jurnal Hijacked</button>
+                                <button class="sheet-tab" data-sheet="discontinued">Discontinued</button>
+                                <button class="sheet-tab" data-sheet="settings">Settings</button>
+                            </div>
+                            <div class="sheet-content">
+                                <div class="sheet-panel active" id="sheet-journals">
+                                    <table class="schema-table">
+                                        <thead><tr><th>Kolom</th><th>Tipe</th><th>Wajib</th><th>Deskripsi</th></tr></thead>
+                                        <tbody>
+                                            <tr><td>name</td><td>Text</td><td>Ya</td><td>Nama lengkap jurnal</td></tr>
+                                            <tr><td>url</td><td>URL</td><td>Ya</td><td>Website jurnal</td></tr>
+                                            <tr><td>issn</td><td>Text</td><td>Tidak</td><td>ISSN (format: 1234-5678)</td></tr>
+                                            <tr><td>publisher</td><td>Text</td><td>Tidak</td><td>Nama publisher</td></tr>
+                                            <tr><td>status</td><td>Select</td><td>Ya</td><td>predatory/discontinued/hijacked/suspicious</td></tr>
+                                            <tr><td>risk_score</td><td>Number</td><td>Tidak</td><td>0-100 (otomatis jika kosong)</td></tr>
+                                            <tr><td>details</td><td>Long Text</td><td>Tidak</td><td>Detail alasan/indikator</td></tr>
+                                            <tr><td>source</td><td>Text</td><td>Tidak</td><td>Sumber data (beall, stop-predatory, manual)</td></tr>
+                                            <tr><td>last_checked</td><td>Date</td><td>Tidak</td><td>Tanggal terakhir diverifikasi</td></tr>
+                                            <tr><td>notes</td><td>Long Text</td><td>Tidak</td><td>Catatan tambahan</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="sheet-panel" id="sheet-publishers">
+                                    <table class="schema-table">
+                                        <thead><tr><th>Kolom</th><th>Tipe</th><th>Wajib</th><th>Deskripsi</th></tr></thead>
+                                        <tbody>
+                                            <tr><td>name</td><td>Text</td><td>Ya</td><td>Nama publisher</td></tr>
+                                            <tr><td>url</td><td>URL</td><td>Ya</td><td>Website publisher</td></tr>
+                                            <tr><td>journals_count</td><td>Number</td><td>Tidak</td><td>Jumlah jurnal yang dikelola</td></tr>
+                                            <tr><td>status</td><td>Select</td><td>Ya</td><td>predatory/suspicious/legitimate</td></tr>
+                                            <tr><td>risk_score</td><td>Number</td><td>Tidak</td><td>0-100</td></tr>
+                                            <tr><td>details</td><td>Long Text</td><td>Tidak</td><td>Detail alasan</td></tr>
+                                            <tr><td>country</td><td>Text</td><td>Tidak</td><td>Negara asal</td></tr>
+                                            <tr><td>last_checked</td><td>Date</td><td>Tidak</td><td>Tanggal terakhir diverifikasi</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="sheet-panel" id="sheet-hijacked">
+                                    <table class="schema-table">
+                                        <thead><tr><th>Kolom</th><th>Tipe</th><th>Wajib</th><th>Deskripsi</th></tr></thead>
+                                        <tbody>
+                                            <tr><td>hijacked_name</td><td>Text</td><td>Ya</td><td>Nama jurnal palsu</td></tr>
+                                            <tr><td>hijacked_url</td><td>URL</td><td>Ya</td><td>URL jurnal palsu</td></tr>
+                                            <tr><td>authentic_name</td><td>Text</td><td>Ya</td><td>Nama jurnal asli</td></tr>
+                                            <tr><td>authentic_url</td><td>URL</td><td>Ya</td><td>URL jurnal asli</td></tr>
+                                            <tr><td>issn</td><td>Text</td><td>Tidak</td><td>ISSN yang dicuri</td></tr>
+                                            <tr><td>details</td><td>Long Text</td><td>Tidak</td><td>Cara membedakan</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="sheet-panel" id="sheet-discontinued">
+                                    <table class="schema-table">
+                                        <thead><tr><th>Kolom</th><th>Tipe</th><th>Wajib</th><th>Deskripsi</th></tr></thead>
+                                        <tbody>
+                                            <tr><td>name</td><td>Text</td><td>Ya</td><td>Nama jurnal</td></tr>
+                                            <tr><td>url</td><td>URL</td><td>Tidak</td><td>Website terakhir</td></tr>
+                                            <tr><td>issn</td><td>Text</td><td>Tidak</td><td>ISSN</td></tr>
+                                            <tr><td>publisher</td><td>Text</td><td>Tidak</td><td>Publisher</td></tr>
+                                            <tr><td>discontinued_year</td><td>Number</td><td>Tidak</td><td>Tahun berhenti</td></tr>
+                                            <tr><td>reason</td><td>Text</td><td>Tidak</td><td>Alasan berhenti</td></tr>
+                                            <tr><td>merged_into</td><td>Text</td><td>Tidak</td><td>Jurnal pengganti (jika ada)</td></tr>
+                                            <tr><td>last_checked</td><td>Date</td><td>Tidak</td><td>Tanggal diverifikasi</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="sheet-panel" id="sheet-settings">
+                                    <table class="schema-table">
+                                        <thead><tr><th>Key</th><th>Value</th><th>Deskripsi</th></tr></thead>
+                                        <tbody>
+                                            <tr><td>sheet_id</td><td>Text</td><td>ID Google Sheets (dari URL)</td></tr>
+                                            <tr><td>api_key</td><td>Text</td><td>Google API Key (opsional, untuk public sheet)</td></tr>
+                                            <tr><td>auto_sync</td><td>Boolean</td><td>true/false - Auto sync on load</td></tr>
+                                            <tr><td>sync_interval</td><td>Number</td><td>Jam antar sync otomatis</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-info">
+                    <p><strong>JurnalCheck</strong> - Alat bantu deteksi jurnal predator, discontinue, dan hijacked</p>
+                    <p>Data referensi: <a href="https://github.com/stop-predatory-journals/stop-predatory-journals.github.io" target="_blank">Stop Predatory Journals</a> | <a href="https://scholarlyoa.com/" target="_blank">Beall's List</a> | <a href="https://cekjurnal.id/predator-daftar" target="_blank">CekJurnal.id (Predator)</a> | <a href="https://cekjurnal.id/discontinued-scopus" target="_blank">CekJurnal.id (Discontinued Scopus)</a></p>
+                </div>
+                <div class="footer-links" id="footer-admin-links" style="display: none;">
+                    <a href="#" id="export-btn">Export Data</a>
+                    <a href="#" id="import-btn">Import Data</a>
+                    <a href="#" id="settings-btn">Pengaturan</a>
+                </div>
+            </div>
+            <div class="footer-disclaimer">
+                <p><strong>Disclaimer:</strong> Aplikasi ini hanya alat bantu screening awal. Selalu lakukan verifikasi manual sebelum submit jurnal. Keputusan final ada pada peneliti.</p>
+                <p class="mt-2" style="font-weight: 600; color: var(--primary);">Developed by tezzaigha</p>
+            </div>
+        </footer>
+    </div>
+
+    <div class="modal-overlay hidden" id="settings-modal" role="dialog" aria-modal="true">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2>Pengaturan Logging & Riwayat</h2>
+                <button class="modal-close" id="settings-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-6">
+                    <h3 class="mb-2">Konfigurasi Google Sheets Logging (Opsional)</h3>
+                    <p class="text-muted small mb-4">Masukkan URL Web App Google Apps Script untuk menyimpan log IP, waktu, dan query ke Google Sheets terpisah.</p>
+                    <div class="input-wrapper">
+                        <input type="text" id="gas-url-input" class="search-input" style="width: 100%; padding: 0.75rem;" placeholder="https://script.google.com/macros/s/.../exec">
+                    </div>
+                    <button class="btn btn-primary mt-2" id="save-gas-btn">Simpan Konfigurasi</button>
+                </div>
+                <hr class="mb-6">
+                
+                <div class="mb-6">
+                    <h3 class="mb-2">OpenAlex API Key (Opsional - Untuk Rate Limit Lebih Tinggi)</h3>
+                    <p class="text-muted small mb-4">OpenAlex API gratis tanpa key tapi terbatas (shared IP). Dapatkan free API key di <a href="https://openalex.org/settings/api" target="_blank">openalex.org/settings/api</a> untuk limit $1/hari.</p>
+                    <div class="input-wrapper">
+                        <input type="text" id="openalex-api-key-input" class="search-input" style="width: 100%; padding: 0.75rem;" placeholder="Masukkan API Key OpenAlex (opsional)">
+                    </div>
+                    <button class="btn btn-primary mt-2" id="save-openalex-btn">Simpan API Key</button>
+                </div>
+                <hr class="mb-6">
+                <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;" class="mb-4">
+                        <h3>Log Aktivitas Lokal (IP & Query)</h3>
+                        <button class="btn btn-secondary text-xs" id="download-log-btn">Download Log (.json)</button>
+                    </div>
+                    <div id="local-logs-list" style="max-height: 250px; overflow-y: auto; background: #f8fafc; padding: 1rem; border-radius: 0.5rem; font-family: monospace; font-size: 0.75rem;">
+                        Memuat log...
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button class="btn btn-secondary" id="settings-close-btn">Tutup</button>
+                <button class="btn" id="admin-logout-btn" style="background: var(--danger); color: white; margin-left: auto;">Logout Admin</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2 id="modal-title">Detail Hasil Pengecekan</h2>
+                <button class="modal-close" id="modal-close" aria-label="Tutup">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body" id="modal-body">
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="modal-close-btn">Tutup</button>
+                <button class="btn btn-primary" id="modal-export-btn" style="display: none;">Export PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toast-container" role="region" aria-live="polite"></div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>

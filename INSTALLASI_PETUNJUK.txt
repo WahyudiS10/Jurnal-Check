@@ -1,0 +1,493 @@
+================================================================================
+PETUNJUK INSTALASI DAN PENGGUNAAN JURNALCHECK
+Aplikasi Pengecekan Jurnal Predator, Discontinue, dan Hijacked
+================================================================================
+
+VERSI: 1.0
+DIBUAT OLEH: tezzaigha
+TANGGAL: 2026
+
+================================================================================
+DAFTAR ISI
+================================================================================
+1. Persyaratan Sistem
+2. Struktur File Aplikasi
+3. Cara Instalasi (3 Opsi)
+4. Konfigurasi Database Google Sheets (Opsional)
+5. Konfigurasi Logging ke Google Sheets (Opsional)
+6. Cara Menjalankan Aplikasi
+7. Cara Menggunakan Aplikasi
+8. Penjelasan Fitur Utama
+9. Troubleshooting
+10. Disclaimer & Kredit
+
+================================================================================
+1. PERSYARATAN SISTEM
+================================================================================
+
+Minimal:
+- Browser modern (Chrome 80+, Firefox 75+, Edge 80+, Safari 13+)
+- Koneksi internet (diperlukan untuk fetch API, CDN jsPDF, dan database referensi)
+- JavaScript diaktifkan
+
+Direkomendasikan untuk Development/Production:
+- Python 3.x ATAU Node.js ATAU PHP (untuk local server)
+- Git (opsional, untuk clone repository)
+
+Catatan: Aplikasi ini sepenuhnya client-side (static), tidak memerlukan database server,
+backend, atau kompilasi. Semua logika berjalan di browser.
+
+================================================================================
+2. STRUKTUR FILE APLIKASI
+================================================================================
+
+jurnalcheck/
+├── index.html                    # File utama HTML (UI, Modals, Tabs)
+├── styles.css                    # Styling lengkap (CSS Variables, Responsive)
+├── app.js                        # Logika utama (Search, Render, History, PDF)
+├── database.js                   # Data Engine (CSV Parse, Search, SCImago API)
+├── logger.js                     # Activity Logger (IP, LocalStorage, Gas Webhook)
+├── favicon.svg                   # Ikon aplikasi
+├── google-apps-script-logger.js  # Backend script untuk Google Sheets Logging
+├── README.md                     # Dokumentasi lengkap (Markdown)
+└── INSTALLASI_PETUNJUK.txt       # File ini
+
+================================================================================
+3. CARA INSTALASI (3 OPSI)
+================================================================================
+
+OPSI 1: DOWNLOAD LANGSUNG (PALING MUDAH)
+----------------------------------------
+1. Download semua file di atas ke satu folder (misal: jurnalcheck/)
+2. Pastikan struktur folder seperti di atas (semua file di root folder)
+3. Buka file index.html langsung di browser (double-click)
+   - Atau drag & drop index.html ke tab browser
+
+OPSI 2: CLONE DARI GIT REPOSITORY (JIKA TERSEDIA)
+--------------------------------------------------
+# Jika repo tersedia di GitHub:
+git clone https://github.com/tezzaigha/jurnalcheck.git
+cd jurnalcheck
+# Lanjut ke "Cara Menjalankan Aplikasi"
+
+OPSI 3: COPY-PASTE MANUAL
+-------------------------
+1. Buat folder baru: mkdir jurnalcheck
+2. Buat setiap file di atas dengan copy-paste isinya
+3. Pastikan nama file persis sama (case-sensitive di Linux)
+
+================================================================================
+4. CARA MENJALANKAN APLIKASI
+================================================================================
+
+METODE 1: LANGSUNG BUKA FILE (STATIS) - CEPAT TAPI TERBATAS
+------------------------------------------------------------
+# Linux/Mac:
+xdg-open index.html          # Linux
+open index.html              # Mac
+
+# Windows:
+start index.html             # Command Prompt
+.\index.html                 # PowerShell
+
+# Atau double-click file index.html di File Explorer
+
+KELEBIHAN: Tidak perlu install apapun, langsung jalan
+KEKURANGAN: 
+- Beberapa browser blokir fetch() ke file lokal (CORS policy)
+- Database referensi (CSV dari GitHub) mungkin gagal load
+- Service Worker / PWA tidak akan jalan
+
+METODE 2: LOCAL SERVER (DIREKOMENDASIKAN) - LENGKAP & STABIL
+-------------------------------------------------------------
+
+Opsi A: Python 3 (biasanya sudah terinstall)
+cd jurnalcheck
+python3 -m http.server 8000
+# Buka browser: http://localhost:8000
+
+Opsi B: Node.js (jika sudah install Node)
+cd jurnalcheck
+npx serve .
+# Atau: npm install -g serve && serve .
+# Buka URL yang ditampilkan (biasanya http://localhost:3000)
+
+Opsi C: PHP (jika sudah install PHP)
+cd jurnalcheck
+php -S localhost:8000
+# Buka browser: http://localhost:8000
+
+Opsi D: VS Code Live Extension (untuk development)
+1. Install extension "Live Server" di VS Code
+2. Right-click index.html > "Open with Live Server"
+
+Opsi E: Docker (untuk production/container)
+# Buat Dockerfile:
+# FROM nginx:alpine
+# COPY . /usr/share/nginx/html
+# EXPOSE 80
+# docker build -t jurnalcheck .
+# docker run -p 8080:80 jurnalcheck
+# Buka: http://localhost:8080
+
+KELEBIHAN METODE 2:
+- Semua fetch() API berfungsi normal (Crossref, OpenAlex, ipapi.co)
+- Database referensi CSV load dengan benar
+- Mendukung PWA/Service Worker jika dikembangkan
+- Lebih mirip production environment
+
+================================================================================
+5. KONFIGURASI DATABASE GOOGLE SHEETS (OPSIONAL - UNTUK DATA KUSTOM)
+================================================================================
+
+Aplikasi ini secara default mengambil data referensi dari GitHub (Stop Predatory Journals).
+Jika Anda ingin menggunakan database sendiri di Google Sheets:
+
+LANGKAH 1: BUAT GOOGLE SPREADSHEET
+----------------------------------
+1. Buka https://sheets.google.com
+2. Klik "Blank spreadsheet"
+3. Buat 5 tab (sheet) dengan nama persis:
+   - "Journals"       (untuk jurnal predator)
+   - "Publishers"     (untuk publisher predator)
+   - "Hijacked"       (untuk jurnal hijacked)
+   - "Discontinued"   (untuk jurnal discontinued)
+   - "Settings"       (untuk konfigurasi)
+
+LANGKAH 2: ISI HEADER SETIAP TAB
+--------------------------------
+
+TAB "Journals" (kolom A-I):
+A: name        (Text, WAJIB)     - Nama lengkap jurnal
+B: url         (URL, WAJIB)      - Website jurnal
+C: issn        (Text, Opsional)  - ISSN (format: 1234-5678)
+D: publisher   (Text, Opsional)  - Nama publisher
+E: status      (Select, WAJIB)   - predatory/discontinued/hijacked/suspicious
+F: risk_score  (Number, Opsional)- 0-100 (otomatis jika kosong)
+G: details     (Long Text, Opsional) - Detail alasan/indikator
+H: source      (Text, Opsional)  - Sumber data (beall, stop-predatory, manual)
+I: last_checked (Date, Opsional) - Tanggal terakhir diverifikasi
+J: notes       (Long Text, Opsional) - Catatan tambahan
+
+TAB "Publishers" (kolom A-H):
+A: name            (Text, WAJIB)  - Nama publisher
+B: url             (URL, WAJIB)   - Website publisher
+C: journals_count  (Number, Opsional) - Jumlah jurnal yang dikelola
+D: status          (Select, WAJIB) - predatory/suspicious/legitimate
+E: risk_score      (Number, Opsional) - 0-100
+F: details         (Long Text, Opsional) - Detail alasan
+G: country         (Text, Opsional) - Negara asal
+H: last_checked    (Date, Opsional) - Tanggal terakhir diverifikasi
+
+TAB "Hijacked" (kolom A-F):
+A: hijacked_name   (Text, WAJIB) - Nama jurnal palsu
+B: hijacked_url    (URL, WAJIB)   - URL jurnal palsu
+C: authentic_name  (Text, WAJIB) - Nama jurnal asli
+D: authentic_url   (URL, WAJIB)   - URL jurnal asli
+E: issn            (Text, Opsional) - ISSN yang dicuri
+F: details         (Long Text, Opsional) - Cara membedakan
+
+TAB "Discontinued" (kolom A-H):
+A: name              (Text, WAJIB) - Nama jurnal
+B: url               (URL, Opsional) - Website terakhir
+C: issn              (Text, Opsional) - ISSN
+D: publisher         (Text, Opsional) - Publisher
+E: discontinued_year (Number, Opsional) - Tahun berhenti
+F: reason            (Text, Opsional) - Alasan berhenti
+G: merged_into       (Text, Opsional) - Jurnal pengganti (jika ada)
+H: last_checked      (Date, Opsional) - Tanggal diverifikasi
+
+TAB "Settings" (kolom A-C):
+A: Key            B: Value              C: Deskripsi
+sheet_id          [ID_SHEET_ANDA]       ID Google Sheets (dari URL)
+api_key           [API_KEY_ANDA]        Google API Key (opsional, untuk public sheet)
+auto_sync         true/false            Auto sync on load
+sync_interval     24                    Jam antar sync otomatis
+
+LANGKAH 3: PUBLISH SPREADSHEET (UNTUK AKSES PUBLIK)
+---------------------------------------------------
+1. File > Share > Publish to web
+2. Pilih "Entire Document" atau sheet tertentu
+3. Format: "Comma-separated values (.csv)"
+4. Klik "Publish"
+5. Copy URL yang dihasilkan (format: https://docs.google.com/spreadsheets/d/ID/export?format=csv&gid=GID)
+
+LANGKAH 4: UPDATE KODE APLIKASI
+-------------------------------
+Buka file database.js, ubah REF_URLS (baris 17-21):
+
+this.REF_URLS = {
+    journals: 'https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/export?format=csv&gid=GID_JOURNALS',
+    publishers: 'https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/export?format=csv&gid=GID_PUBLISHERS',
+    hijacked: 'https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/export?format=csv&gid=GID_HIJACKED'
+};
+
+Catatan: GID adalah angka di URL saat Anda buka tab sheet tersebut (contoh: gid=0, gid=123456789)
+
+================================================================================
+6. KONFIGURASI LOGGING KE GOOGLE SHEETS (OPSIONAL - UNTUK MENCATAT AKTIVITAS)
+================================================================================
+
+Fitur ini mencatat: IP user, lokasi (kota/negara), ISP, query, hasil, skor risiko.
+
+LANGKAH 1: BUAT GOOGLE SPREADSHEET BARU (ATAU GUNAKAN YANG SAMA)
+-----------------------------------------------------------------
+1. Buat spreadsheet baru di Google Sheets
+2. Buat tab dengan nama persis: "Logs"
+3. Di baris 1 (header), isi kolom A-I:
+   A: timestamp    B: ip    C: location    D: isp    E: user_agent    F: query    G: input_type    H: result    I: risk_score
+
+LANGKAH 2: BUAT GOOGLE APPS SCRIPT
+----------------------------------
+1. Di spreadsheet yang sama: Extensions > Apps Script
+2. Hapus kode default (function myFunction...)
+3. Copy SEMUA isi file: google-apps-script-logger.js
+4. Paste ke editor Apps Script
+5. Klik ikon Save (floppy disk) > Beri nama project: "JurnalCheck Logger"
+
+LANGKAH 3: DEPLOY SEBAGAI WEB APP
+---------------------------------
+1. Klik "Deploy" > "New deployment"
+2. Klik ikon rodi gigi (Settings) di samping "Type" > Pilih "Web App"
+3. Konfigurasi:
+   - Description: "JurnalCheck Logging Endpoint"
+   - Execute as: "Me" (email Anda)
+   - Who has access: "Anyone" (PENTING: harus Anyone agar bisa diakses dari browser user)
+4. Klik "Deploy"
+5. Autorisasi: Klik "Authorize access" > Pilih akun Google > "Advanced" > "Go to JurnalCheck Logger (unsafe)" > "Allow"
+6. COPY URL Web App yang dihasilkan (format: https://script.google.com/macros/s/SCRIPT_ID/exec)
+
+LANGKAH 4: KONFIGURASI DI APLIKASI JURNALCHECK
+----------------------------------------------
+1. Buka aplikasi JurnalCheck di browser
+2. Klik menu "Pengaturan" (ikon gear di footer / link "Pengaturan")
+3. Paste URL Web Apps Script ke kotak input
+4. Klik "Simpan Konfigurasi"
+5. Selesai! Setiap pencarian akan tercatat ke Google Sheets Anda.
+
+CATATAN PENTING:
+- Log juga tersimpan di LocalStorage browser (maks 100 entry)
+- Bisa download log lokal via menu Pengaturan > "Download Log (.json)"
+- Google Sheets logging bersifat "fire-and-forget" (no-cors), tidak ada response handling
+
+================================================================================
+7. CARA MENGGUNAKAN APLIKASI
+================================================================================
+
+TAB 1: CEK JURNAL (UTAMA)
+-------------------------
+1. Masukkan salah satu dari:
+   - Nama Jurnal: "International Journal of Advanced Research"
+   - URL Jurnal: "https://www.example.com/journal/xyz"
+   - ISSN: "1234-5678" (format dengan atau tanpa strip)
+   - DOI: "10.1016/j.compstruct.2023.108888"
+   - Nama Publisher: "OMICS International"
+
+2. Opsi pencarian:
+   - [ ] Pencarian eksak (exact match) - hanya cocok persis
+   - [x] Sertakan jurnal hijacked - cek jurnal bajakan (default: on)
+
+3. Klik "Periksa Jurnal" atau tekan Enter
+
+4. Hasil akan menampilkan:
+   - Status: Predator / Hijacked / Discontinued / Aman
+   - Skor Risiko (0-100) dengan warna
+   - Detail indikator & alasan
+   - Metadata SCImago (SJR, H-Index, Quartile, Ranking) jika tersedia
+   - Rekomendasi: JANGAN SUBMIT / HINDARI / HATI-HATI / VERIFIKASI / AMAN
+   - Tombol "Unduh Laporan PDF"
+
+TAB 2: DATABASE
+---------------
+- Melihat daftar lengkap jurnal/publisher/hijacked dari database
+- Filter by jenis: Semua / Predatory Journals / Predatory Publishers / Hijacked / Discontinued
+- Search dalam database
+- Tombol "Sinkronkan dari Google Sheets" (reload data dari sumber)
+- Statistik jumlah data
+
+TAB 3: PANDUAN
+--------------
+- Edukasi tentang jurnal predator, discontinued, hijacked
+- Cara verifikasi manual
+- Penjelasan sistem skor risiko
+- Panduan struktur Google Sheets untuk database kustom
+
+MENU PENGATURAN (FOOTER / IKON GEAR)
+------------------------------------
+- Konfigurasi Google Sheets Logging (Web App URL)
+- Lihat log aktivitas lokal (IP, lokasi, query, skor)
+- Download log aktivitas sebagai JSON
+
+================================================================================
+8. PENJELASAN FITUR UTAMA
+================================================================================
+
+SISTEM SKOR RISIKO (0-100)
+--------------------------
+| Skor  | Label       | Warna      | Artinya                                    | Rekomendasi         |
+|-------|-------------|------------|--------------------------------------------|---------------------|
+| 90-100| Critical    | 🔴 Merah Tua| Hijacked / Predator Terkonfirmasi          | JANGAN SUBMIT       |
+| 70-89 | High        | 🔴 Merah    | Publisher Bermasalah                       | TIDAK DISARANKAN    |
+| 40-69 | Medium      | 🟠 Orange   | Perlu Verifikasi                           | HATI-HATI           |
+| 10-39 | Low         | 🟢 Hijau    | Minimal Risiko                             | VERIFIKASI          |
+| 0-9   | Safe        | 🟢 Hijau Tua| Aman + SCImago Q1/Q2                       | RELATIF AMAN        |
+
+LOGIKA PERHITUNGAN SKOR:
+- Ditemukan di database Hijacked → 100 (Critical)
+- Ditemukan di database Jurnal Predator → 95 (Critical)
+- Ditemukan di database Publisher Predator → 85 (High)
+- TIDAK ditemukan di database predator TAPI ada di SCImago:
+  - Q1 → 5 (Safe)
+  - Q2 → 10 (Safe)
+  - Q3 → 20 (Low)
+  - Q4 → 30 (Low)
+  - No quartile → 15 (Low)
+- TIDAK ditemukan di database predator TIDAK ada di SCImago → 10 (Low)
+
+DETEKSI JURNAL HIJACKED (BAJAKAN)
+---------------------------------
+Jika jurnal terdeteksi hijacked, aplikasi menampilkan perbandingan side-by-side:
+- Versi Bajakan (yang Anda cek): Nama, URL (merah)
+- Versi Asli (Legitimate): Nama, URL (hijau, link ke aslinya)
+- Cara membedakan: domain berbeda, email tidak resmi, dll.
+
+INTEGRASI SCIMAGO JOURNAL RANK (SJR)
+------------------------------------
+Otomatis mengambil metadata dari OpenAlex API saat cek ISSN/DOI:
+- SJR Score (Impact Factor SCImago)
+- H-Index jurnal
+- Quartile (Q1, Q2, Q3, Q4)
+- Ranking & Percentile di kategori bidang
+- Homepage jurnal resmi
+
+LOGGING & RIWAYAT
+-----------------
+- LocalStorage: Simpan 100 log terakhir (IP, lokasi via ipapi.co, query, hasil, skor)
+- Google Sheets (opsional): Kirim log ke spreadsheet pribadi
+- Riwayat Pencarian: 10 pencarian terakhir dengan indikator risiko warna
+- Export Log: Download semua log aktivitas sebagai JSON
+
+EXPORT PDF
+----------
+Satu klik unduh laporan pengecekan lengkap ke PDF (menggunakan jsPDF via CDN)
+
+================================================================================
+9. TROUBLESHOOTING
+================================================================================
+
+MASALAH: "Database gagal dimuat" / Data kosong
+-----------------------------------------------
+PENYEBAB: CORS policy saat buka file langsung (file:// protocol)
+SOLUSI: Gunakan local server (Metode 2 di atas: python -m http.server 8000)
+
+MASALAH: "Fetch API error" / Crossref/OpenAlex tidak merespons
+---------------------------------------------------------------
+PENYEBAB: Rate limit API atau network issue
+SOLUSI: 
+- Tunggu sebentar, coba lagi
+- Crossref: 50 req/s (polite pool)
+- OpenAlex: 100 req/50s per IP
+- ipapi.co: 1000 req/day (free tier)
+
+MASALAH: Google Sheets Logging tidak tersimpan
+----------------------------------------------
+PENYEBAB UMUM:
+1. URL Web App salah / tidak di-copy dengan benar
+2. Deploy Web App: "Who has access" BUKAN "Anyone" (harus Anyone)
+3. Spreadsheet tidak punya tab bernama "Logs"
+4. Header di tab "Logs" tidak sesuai (harus 9 kolom sesuai petunjuk)
+5. Script belum di-autorisasi (klik Deploy > Test deployments dulu)
+
+MASALAH: PDF tidak terdownload / error jsPDF
+--------------------------------------------
+PENYEBAB: CDN jsPDF tidak termuat (butuh internet)
+SOLUSI: Pastikan koneksi internet ada, atau host jsPDF lokal
+
+MASALAH: Aplikasi lambat / loading lama
+---------------------------------------
+PENYEBAB: Database CSV dari GitHub besar (ribuan baris)
+SOLUSI: 
+- Tunggu loading selesai (indikator "Memuat database...")
+- Data di-cache di memori sesi browser
+- Gunakan local server untuk performa lebih baik
+
+MASALAH: Hasil pencarian tidak akurat
+-------------------------------------
+PENYEBAB: 
+- Database referensi tidak up-to-date (update berkala dari GitHub)
+- Pencarian partial match terlalu longgar
+SOLUSI:
+- Aktifkan "Pencarian eksak (exact match)"
+- Sinkronkan ulang database (tombol "Sinkronkan dari Google Sheets" di tab Database)
+- Lakukan verifikasi manual (ThinkCheckSubmit, DOAJ, Scopus)
+
+MASALAH: Error "Cannot read property of undefined" di console
+-------------------------------------------------------------
+PENYEBAB: Versi browser lama tidak support ES6 modules / optional chaining
+SOLUSI: Gunakan browser modern (Chrome 80+, Firefox 75+, Edge 80+, Safari 13+)
+
+================================================================================
+10. DISCLAIMER & KREDIT
+================================================================================
+
+DISCLAIMER PENTING:
+===================
+> APLIKASI INI HANYA ALAT BANTU SCREENING AWAL. 
+> Data diambil dari sumber publik (Stop Predatory Journals, Crossref, OpenAlex) 
+> yang mungkin tidak 100% up-to-date. 
+> SELAKU LAKUKAN VERIFIKASI MANUAL (ThinkCheckSubmit, DOAJ, Scopus, Web of Science) 
+> SEBELUM SUBMIT JURNAL. KEPUTUSAN FINAL ADA PADA PENELITI.
+
+DATA REFERENSI:
+===============
+- Stop Predatory Journals: https://github.com/stop-predatory-journals/stop-predatory-journals.github.io
+- Crossref API: https://www.crossref.org/documentation/retrieve-metadata/rest-api/
+- OpenAlex API: https://docs.openalex.org/
+- SCImago Journal Rank: https://www.scimagojr.com/
+- Beall's List Archive: https://scholarlyoa.com/
+- ipapi.co (Geolocation): https://ipapi.co/
+- jsPDF (PDF Generation): https://github.com/parallax/jsPDF
+
+DEVELOPER:
+==========
+tezzaigha - https://github.com/tezzaigha
+
+LISENSI:
+========
+MIT License - Bebas digunakan, dimodifikasi, dan didistribusikan.
+
+================================================================================
+CATATAN TAMBAHAN UNTUK PENGEMBANG (DEVELOPER)
+================================================================================
+
+Jika ingin memodifikasi/extend aplikasi:
+
+ARsitektur Modular (ES6 Modules):
+- app.js: Main controller, UI, event handling
+- database.js: Data layer, search logic, API integration
+- logger.js: Logging layer, IP tracking, Google Sheets webhook
+- styles.css: Full styling dengan CSS Variables untuk theming
+
+API Eksternal yang Digunakan (Semua Gratis & Publik):
+| API         | Fungsi                            | Rate Limit          |
+|-------------|-----------------------------------|---------------------|
+| Crossref    | Metadata DOI/ISSN → Title, Pub    | 50 req/s (polite)   |
+| OpenAlex    | SCImago scores (SJR, H-index, Q)  | 100 req/50s per IP  |
+| ipapi.co    | Geolocation IP User               | 1000 req/day (free) |
+| jsPDF CDN   | Generate PDF di browser           | -                   |
+
+Untuk Production/Deployment:
+1. Host di GitHub Pages / Netlify / Vercel / Firebase Hosting (static hosting gratis)
+2. Aktifkan HTTPS (wajib untuk geolocation & fetch API)
+3. Pertimbangkan caching headers untuk file static
+4. Monitor rate limit API eksternal jika traffic tinggi
+
+================================================================================
+SELESAI - SELAMAT MENGGUNAKAN JURNALCHECK!
+================================================================================
+
+Untuk pertanyaan, saran, atau laporkan bug:
+- GitHub Issues: https://github.com/tezzaigha/jurnalcheck/issues
+- Email: (cek profil GitHub tezzaigha)
+
+Terima kasih telah menggunakan JurnalCheck untuk menjaga integritas penelitian!
