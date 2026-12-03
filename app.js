@@ -379,7 +379,7 @@ class JurnalCheckApp {
         doc.setFontSize(18);
         doc.text("Laporan Pengecekan Jurnal - JurnalCheck", 10, 20);
         doc.setFontSize(10);
-        doc.text(`Dicetak pada: ${new Date().toLocaleString()} | Develop by tezzaigha`, 10, 30);
+        doc.text(`Dicetak pada: ${new Date().toLocaleString()} | Coder by tezzaigha24`, 10, 30);
         doc.line(10, 35, 200, 35);
 
         const splitText = doc.splitTextToSize(content, 180);
