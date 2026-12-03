@@ -123,7 +123,7 @@ Format Sheet otomatis: `timestamp | ip | location | isp | user_agent | query | i
 
 ## Credit
 
-**Developed by [tezzaigha](https://github.com/tezzaigha)**
+**coder by [tezzaigha](https://github.com/tezzaigha)**
 
 Data referensi:
 - [Stop Predatory Journals](https://github.com/stop-predatory-journals/stop-predatory-journals.github.io)
