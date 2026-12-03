@@ -123,7 +123,7 @@ class JurnalCheckApp {
 
 
         const hash = btoa(pass.trim());
-        const expectedHash = btoa('jurnalcheck2025');
+        const expectedHash = btoa('tezzaigha1024');
 
         if (hash === expectedHash) {
             this.isAdmin = true;
