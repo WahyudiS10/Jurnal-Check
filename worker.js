@@ -22,6 +22,7 @@ const REF_URLS = {
     journals: 'https://raw.githubusercontent.com/stop-predatory-journals/stop-predatory-journals.github.io/master/_data/journals.csv',
     publishers: 'https://raw.githubusercontent.com/stop-predatory-journals/stop-predatory-journals.github.io/master/_data/publishers.csv',
     hijacked: 'https://raw.githubusercontent.com/stop-predatory-journals/stop-predatory-journals.github.io/master/_data/hijacked.csv',
+    discontinued: 'https://raw.githubusercontent.com/WahyudiS10/Jurnal-Check/main/data/scopus-discontinued.json',
 };
 
 // ====== OpenAlex + Crossref (gratis, tanpa API key; optional api_key di KV) ======
@@ -489,7 +490,7 @@ async function loadData(env) {
     if (cachedS) scopusDisc = JSON.parse(cachedS);
     else {
         try {
-            scopusDisc = await fetchJSON('https://jurnalcheck.com/scopus-discontinued.json');
+            scopusDisc = await fetchJSON(REF_URLS.discontinued);
             await env.JURNAL_DB.put('scopus_discontinued', JSON.stringify(scopusDisc));
         } catch (e) { scopusDisc = []; }
     }
