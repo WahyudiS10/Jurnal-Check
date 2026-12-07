@@ -795,7 +795,10 @@ async function loadData(type = 'all', search = '') {
         else if (type === 'discontinued') apiFilter = 'journal';
         else if (type === 'publisher') apiFilter = 'publisher';
 
-        const data = await api('/api/search', { method: 'POST', body: JSON.stringify({ query: search || ' ', filterType: apiFilter }) });
+        // Use a valid query char (Worker rejects empty/whitespace-only query)
+        const apiQuery = search ? search.trim() : 'a';
+
+        const data = await api('/api/search', { method: 'POST', body: JSON.stringify({ query: apiQuery, filterType: apiFilter }) });
         allData = data.matches || [];
         currentPage = 1;
         renderTable();
