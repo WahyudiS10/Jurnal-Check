@@ -787,7 +787,15 @@ async function loadData(type = 'all', search = '') {
         syncBtn.disabled = true;
         const btnText = syncBtn.querySelector('.btn-text');
         if (btnText) btnText.textContent = 'Memuat...';
-        const data = await api('/api/search', { method: 'POST', body: JSON.stringify({ query: search || ' ', filterType: type === 'all' ? 'auto' : type }) });
+
+        // Map database filter type to valid API filterType
+        let apiFilter = 'auto';
+        if (type === 'predatory') apiFilter = 'journal';
+        else if (type === 'hijacked') apiFilter = 'journal';
+        else if (type === 'discontinued') apiFilter = 'journal';
+        else if (type === 'publisher') apiFilter = 'publisher';
+
+        const data = await api('/api/search', { method: 'POST', body: JSON.stringify({ query: search || ' ', filterType: apiFilter }) });
         allData = data.matches || [];
         currentPage = 1;
         renderTable();
