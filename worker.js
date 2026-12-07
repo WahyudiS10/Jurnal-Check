@@ -266,8 +266,8 @@ function evaluateRisk(localMatch, scimagoData) {
     } else if (matchType === 'safe') {
         statusClass = 'safe'; summary = 'AMAN - JURNAL TERCATAT DI DATABASE BEREPUTASI'; recommendation = 'RELATIF AMAN UNTUK SUBMIT';
         suggestions = [
-            `Jurnal ini terdaftar dalam ${match._source || 'database aman'}`,
-            `Sinta: ${match.sinta || 'N/A'}; Scopus: ${match.scopus || 'N/A'}`,
+            `Jurnal ini terdaftar dalam ${localMatch.source || 'database aman'}`,
+            `Sinta: ${localMatch.sinta || 'N/A'}; Scopus: ${localMatch.scopus || 'N/A'}`,
             'Verifikasi status terbaru di website resmi jurnal',
             'Cek APC, peer review process, dan reputasi editor'
         ];
