@@ -787,7 +787,7 @@ export default {
                 ]);
                 const c = await fetchJSON('https://jurnalcheck.com/cekjurnal-predator.json').catch(() => []);
                 const b = await fetchJSON('https://jurnalcheck.com/beallslist-hijacked.json').catch(() => []);
-                const s = await fetchJSON('https://jurnalcheck.com/scopus-discontinued.json').catch(() => []);
+                const s = await fetchJSON(REF_URLS.discontinued).catch(() => []);
 
                 await env.JURNAL_DB.put('journals', JSON.stringify(j));
                 await env.JURNAL_DB.put('publishers', JSON.stringify(p));
