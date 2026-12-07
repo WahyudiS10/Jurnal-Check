@@ -637,17 +637,22 @@ function renderResults(data) {
         return;
     }
 
-    const results = matches.map((m, i) => ({
-        ...m,
-        risk: evaluated?.[i]?.risk
-    }));
+    // Sort by risk score (highest first), limit to top 10
+    const MAX_RESULTS = 10;
+    const results = matches
+        .map((m, i) => ({ ...m, risk: evaluated?.[i]?.risk, _idx: i }))
+        .sort((a, b) => {
+            const sa = a.risk ? a.risk.score : (a._score || 0);
+            const sb = b.risk ? b.risk.score : (b._score || 0);
+            return sb - sa;
+        })
+        .slice(0, MAX_RESULTS);
 
-    resultsArea.innerHTML = results.map((r) => {
+    const moreCount = matches.length - MAX_RESULTS;
+    const resultsHtml = results.map((r) => {
         const risk = r.risk;
         const score = risk ? risk.score : r._score || 0;
         const statusClass = risk ? risk.statusClass : 'safe';
-        const summary = risk ? risk.summary : 'UNKNOWN';
-        const recommendations = risk ? risk.recommendation : '';
         const suggestions = risk && risk.suggestions ? risk.suggestions : [];
 
         const badgeClass = score >= 90 ? 'badge-critical' : score >= 70 ? 'badge-high' : score >= 40 ? 'badge-medium' : score >= 10 ? 'badge-low' : 'badge-safe';
@@ -678,6 +683,10 @@ function renderResults(data) {
             </div>
         </div>`;
     }).join('');
+
+    const moreNote = moreCount > 0 ? `<p class="result-meta" style="text-align:center;margin-top:1rem;">Menampilkan ${MAX_RESULTS} dari ${matches.length} hasil. Gunakan filter atau kata kunci lebih spesifik.</p>` : '';
+
+    resultsArea.innerHTML = resultsHtml + moreNote;
     resultsArea.classList.remove('hidden');
 }
 
