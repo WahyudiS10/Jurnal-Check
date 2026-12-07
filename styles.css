@@ -730,6 +730,7 @@ body {
 .border-danger { border: 1px solid var(--danger); }
 .border-success { border: 1px solid var(--success); }
 .text-danger { color: var(--danger); }
+.text-critical { color: var(--critical); }
 .text-success { color: var(--success); }
 .text-primary { color: var(--primary); }
 
