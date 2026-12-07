@@ -786,17 +786,19 @@ dbSearch.addEventListener('input', () => loadData(typeFilter.value, dbSearch.val
 
 syncBtn.addEventListener('click', async () => {
     syncBtn.disabled = true;
-    syncBtn.querySelector('.btn-text').textContent = 'Menyinkronkan...';
+    const syncText = syncBtn.querySelector('.btn-text');
+    if (syncText) syncText.textContent = 'Menyinkronkan...';
     try {
         const res = await api('/api/sync', { method: 'POST' });
         showToast(`Sync selesai: ${res.message || 'OK'}`, 'success');
         await loadStats();
-        await loadData();
+        await loadData('all', '');
     } catch (err) {
         showToast('Sync gagal: ' + err.message, 'error');
     } finally {
         syncBtn.disabled = false;
-        syncBtn.querySelector('.btn-text').textContent = 'Sinkronkan dari Google Sheets';
+        const syncText2 = syncBtn.querySelector('.btn-text');
+        if (syncText2) syncText2.textContent = 'Sinkronkan dari Google Sheets';
     }
 });
 
@@ -891,7 +893,7 @@ document.querySelectorAll('.nav-tab').forEach(tab => {
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
         tab.classList.add('active');
         document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
-        if (tab.dataset.tab === 'database') { loadStats(); loadData(); }
+        if (tab.dataset.tab === 'database') { loadStats(); loadData('all', ''); }
         if (tab.dataset.tab === 'search') { renderHistory(); }
     });
 });
