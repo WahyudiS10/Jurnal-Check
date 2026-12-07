@@ -187,7 +187,7 @@ function detectInputType(query) {
 
 function evaluateRisk(localMatch, scimagoData) {
     let score = localMatch ? localMatch._score : 0;
-    const hasPred = !!localMatch;
+    const hasPred = !!localMatch && localMatch._matchType !== 'safe';
     const matchType = localMatch ? localMatch._matchType : null;
 
     if (scimagoData && scimagoData.found) {
