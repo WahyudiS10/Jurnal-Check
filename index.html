@@ -623,21 +623,60 @@ clearHistoryBtn.addEventListener('click', () => {
 
 function renderResults(data) {
     const { matches, evaluated, query, detectedType, scimago } = data;
+
+    const iconMap = {
+        'critical': '<svg class="status-icon icon-critical" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"/><path d="M15 9l-6 6M9 9l6 6" stroke-width="2" stroke-linecap="round"/></svg>',
+        'high': '<svg class="status-icon icon-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.29 3.86l-8.4 14.7A1.99 1.99 0 003.55 21h16.9a1.99 1.99 0 001.66-2.44l-8.4-14.7a1.99 1.99 0 00-3.42 0z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        'medium': '<svg class="status-icon icon-medium" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"/><path d="M12 8v4m0 4h.01" stroke-width="2" stroke-linecap="round"/></svg>',
+        'low': '<svg class="status-icon icon-warning" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"/><path d="M12 8v4m0 4h.01" stroke-width="2" stroke-linecap="round"/></svg>',
+        'safe': '<svg class="status-icon icon-safe" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    };
+
+    const scoreColorClass = {
+        'critical': 'text-critical',
+        'high': 'text-danger',
+        'medium': 'text-warning',
+        'low': 'text-warning',
+        'safe': 'text-success'
+    };
+
+    const recMap = {
+        'critical': 'JANGAN SUBMIT',
+        'high': 'TIDAK DISARANKAN',
+        'medium': 'HATI-HATI',
+        'low': 'VERIFIKASI',
+        'safe': 'RELATIF AMAN'
+    };
+
     if (!matches || matches.length === 0) {
         resultsArea.innerHTML = `
-            <div class="result-card safe">
-                <div class="result-header">
-                    <span class="badge badge-safe">AMAN</span>
-                    <h3>Tidak ditemukan di database</h3>
+        <div class="result-card safe">
+            <div class="result-status-banner banner-safe">
+                ${iconMap['safe']}
+                <div class="status-title">
+                    <div class="status-label text-success">STATUS AMAN</div>
+                    <h2>Tidak ditemukan di database</h2>
                 </div>
-                <p>"${query}" tidak terdaftar di database predator, hijacked, atau discontinued.</p>
-                <div class="result-meta">Tipe: ${detectedType} | Waktu: ${new Date().toLocaleString('id-ID')}</div>
-            </div>`;
+                <div class="score-display">
+                    <div class="score-value text-success">0</div>
+                    <div class="score-label">SKOR RISIKO</div>
+                </div>
+            </div>
+            <div class="result-content">
+                <div class="journal-info-card">
+                    <div class="info-row"><span class="info-label">Query</span><span class="info-value">${query}</span></div>
+                    <div class="info-row"><span class="info-label">Tipe Deteksi</span><span class="info-value">${detectedType}</span></div>
+                </div>
+                <div class="recommendation-card">
+                    <div class="rec-title"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="20" height="20"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-width="2"/></svg> Rekomendasi</div>
+                    <p class="rec-text">${recMap['safe']} — Tidak ada indikasi predator, hijacked, atau discontinued.</p>
+                </div>
+            </div>
+        </div>`;
         resultsArea.classList.remove('hidden');
         return;
     }
 
-    // Sort by risk score (highest first), limit to top 10
     const MAX_RESULTS = 10;
     const results = matches
         .map((m, i) => ({ ...m, risk: evaluated?.[i]?.risk, _idx: i }))
@@ -649,42 +688,65 @@ function renderResults(data) {
         .slice(0, MAX_RESULTS);
 
     const moreCount = matches.length - MAX_RESULTS;
+
     const resultsHtml = results.map((r) => {
         const risk = r.risk;
-        const score = risk ? risk.score : r._score || 0;
+        const score = risk ? risk.score : (r._score || 0);
         const statusClass = risk ? risk.statusClass : 'safe';
         const suggestions = risk && risk.suggestions ? risk.suggestions : [];
+        const summary = risk ? risk.summary : 'UNKNOWN';
 
-        const badgeClass = score >= 90 ? 'badge-critical' : score >= 70 ? 'badge-high' : score >= 40 ? 'badge-medium' : score >= 10 ? 'badge-low' : 'badge-safe';
-        const scoreLabel = score >= 90 ? 'Critical' : score >= 70 ? 'High Risk' : score >= 40 ? 'Medium' : score >= 10 ? 'Low' : 'Safe';
+        const bannerClass = { critical: 'banner-critical', high: 'banner-danger', medium: 'banner-medium', low: 'banner-warning', safe: 'banner-safe' }[statusClass] || 'banner-safe';
+        const scoreColor = scoreColorClass[statusClass] || 'text-success';
+        const recommendation = recMap[statusClass] || 'RELATIF AMAN';
 
         const title = r._title || r.name || r.hijacked || 'Unknown';
         const subtitle = r._subtitle || '';
         const reason = r._reason || '';
 
-        let detailRows = '';
-        if (r.url) detailRows += `<p><strong>URL:</strong> <a href="${r.url}" target="_blank">${r.url}</a></p>`;
-        if (r.issn) detailRows += `<p><strong>ISSN:</strong> ${r.issn}</p>`;
-        if (r.publisher) detailRows += `<p><strong>Publisher:</strong> ${r.publisher}</p>`;
-        if (r.authentic) detailRows += `<p><strong>Jurnal Asli:</strong> ${r.authentic} ${r.authenticurl ? `(<a href="${r.authenticurl}" target="_blank">link</a>)` : ''}</p>`;
-        if (r.year) detailRows += `<p><strong>Tahun:</strong> ${r.year}</p>`;
-        if (r._source) detailRows += `<p class="result-meta">Sumber: ${r._source} | Origin: ${r._origin || ''}</p>`;
+        let infoRows = '';
+        if (r.url) infoRows += `<div class="info-row"><span class="info-label">URL</span><span class="info-value"><a href="${r.url}" target="_blank" style="color:var(--primary)">${r.url}</a></span></div>`;
+        if (r.issn) infoRows += `<div class="info-row"><span class="info-label">ISSN</span><span class="info-value">${r.issn}</span></div>`;
+        if (r.publisher) infoRows += `<div class="info-row"><span class="info-label">Publisher</span><span class="info-value">${r.publisher}</span></div>`;
+        if (r.authentic) infoRows += `<div class="info-row"><span class="info-label">Jurnal Asli</span><span class="info-value" style="color:var(--success)">${r.authentic} ${r.authenticurl ? `<a href="${r.authenticurl}" target="_blank" style="color:var(--primary);font-size:0.8125rem">(link asli)</a>` : ''}</span></div>`;
+        if (r.year) infoRows += `<div class="info-row"><span class="info-label">Tahun</span><span class="info-value">${r.year}</span></div>`;
+        if (r._source) infoRows += `<div class="info-row"><span class="info-label">Sumber</span><span class="info-value text-muted">${r._source} ${r._origin ? '· ' + r._origin : ''}</span></div>`;
+
+        const suggestionList = suggestions.length ? `<div class="rec-list"><ul>${suggestions.map(s => `<li>${s}</li>`).join('')}</ul></div>` : '';
 
         return `
         <div class="result-card ${statusClass}">
-            <div class="result-header">
-                <span class="badge ${badgeClass}">${scoreLabel} (${score})</span>
-                <h3>${title} ${subtitle ? `<small>${subtitle}</small>` : ''}</h3>
+            <div class="result-status-banner ${bannerClass}">
+                ${iconMap[statusClass] || iconMap['safe']}
+                <div class="status-title">
+                    <div class="status-label ${scoreColor}">${statusClass.toUpperCase()}</div>
+                    <h2>${title} ${subtitle ? `<small style="color:var(--text-muted);font-weight:400">${subtitle}</small>` : ''}</h2>
+                </div>
+                <div class="score-display">
+                    <div class="score-value ${scoreColor}">${score}</div>
+                    <div class="score-label">SKOR RISIKO</div>
+                </div>
             </div>
-            <div class="result-body">
-                ${reason ? `<p style="font-weight:600;">${reason}</p>` : ''}
-                ${detailRows}
-                ${suggestions.length ? `<div class="suggestions"><strong>Saran:</strong><ul>${suggestions.map(s => `<li>${s}</li>`).join('')}</ul></div>` : ''}
+            <div class="result-content">
+                <div class="journal-info-card">
+                    ${reason ? `<div class="info-row" style="border-bottom:none;padding-bottom:0;margin-bottom:1.5rem"><span class="info-value" style="font-weight:600;color:var(--text-main)">${reason}</span></div>` : ''}
+                    ${infoRows}
+                    ${scimago && scimago.sjr !== undefined ? `<div class="info-row"><span class="info-label">SCImago</span><span class="info-value">SJR: ${scimago.sjr} · H-Index: ${scimago.h_index || '-'} · Q: ${scimago.quartile || '-'}</span></div>` : ''}
+                </div>
+                <div class="recommendation-card">
+                    <div class="rec-title">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="20" height="20"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-width="2"/></svg>
+                        Rekomendasi
+                    </div>
+                    <p class="rec-text" style="font-weight:600;color:${statusClass === 'safe' ? 'var(--success)' : 'var(--text-main)'}">${recommendation}</p>
+                    ${summary ? `<p class="rec-text" style="font-weight:400">${summary}</p>` : ''}
+                    ${suggestionList}
+                </div>
             </div>
         </div>`;
     }).join('');
 
-    const moreNote = moreCount > 0 ? `<p class="result-meta" style="text-align:center;margin-top:1rem;">Menampilkan ${MAX_RESULTS} dari ${matches.length} hasil. Gunakan filter atau kata kunci lebih spesifik.</p>` : '';
+    const moreNote = moreCount > 0 ? `<p class="result-meta" style="text-align:center;margin-top:1rem;color:var(--text-muted)">Menampilkan ${MAX_RESULTS} dari ${matches.length} hasil. Gunakan filter atau kata kunci lebih spesifik.</p>` : '';
 
     resultsArea.innerHTML = resultsHtml + moreNote;
     resultsArea.classList.remove('hidden');
