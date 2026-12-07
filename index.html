@@ -627,6 +627,7 @@ function renderResults(data) {
     const iconMap = {
         'critical': '<svg class="status-icon icon-critical" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"/><path d="M15 9l-6 6M9 9l6 6" stroke-width="2" stroke-linecap="round"/></svg>',
         'high': '<svg class="status-icon icon-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.29 3.86l-8.4 14.7A1.99 1.99 0 003.55 21h16.9a1.99 1.99 0 001.66-2.44l-8.4-14.7a1.99 1.99 0 00-3.42 0z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        'danger': '<svg class="status-icon icon-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.29 3.86l-8.4 14.7A1.99 1.99 0 003.55 21h16.9a1.99 1.99 0 001.66-2.44l-8.4-14.7a1.99 1.99 0 00-3.42 0z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
         'medium': '<svg class="status-icon icon-medium" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"/><path d="M12 8v4m0 4h.01" stroke-width="2" stroke-linecap="round"/></svg>',
         'low': '<svg class="status-icon icon-warning" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"/><path d="M12 8v4m0 4h.01" stroke-width="2" stroke-linecap="round"/></svg>',
         'safe': '<svg class="status-icon icon-safe" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
@@ -635,6 +636,7 @@ function renderResults(data) {
     const scoreColorClass = {
         'critical': 'text-critical',
         'high': 'text-danger',
+        'danger': 'text-danger',
         'medium': 'text-warning',
         'low': 'text-warning',
         'safe': 'text-success'
@@ -643,6 +645,7 @@ function renderResults(data) {
     const recMap = {
         'critical': 'JANGAN SUBMIT',
         'high': 'TIDAK DISARANKAN',
+        'danger': 'TIDAK DISARANKAN',
         'medium': 'HATI-HATI',
         'low': 'VERIFIKASI',
         'safe': 'RELATIF AMAN'
@@ -696,7 +699,7 @@ function renderResults(data) {
         const suggestions = risk && risk.suggestions ? risk.suggestions : [];
         const summary = risk ? risk.summary : 'UNKNOWN';
 
-        const bannerClass = { critical: 'banner-critical', high: 'banner-danger', medium: 'banner-medium', low: 'banner-warning', safe: 'banner-safe' }[statusClass] || 'banner-safe';
+        const bannerClass = { critical: 'banner-critical', high: 'banner-danger', danger: 'banner-danger', medium: 'banner-medium', low: 'banner-warning', safe: 'banner-safe' }[statusClass] || 'banner-safe';
         const scoreColor = scoreColorClass[statusClass] || 'text-success';
         const recommendation = recMap[statusClass] || 'RELATIF AMAN';
 
