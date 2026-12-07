@@ -723,7 +723,8 @@ async function loadStats() {
 async function loadData(type = 'all', search = '') {
     try {
         syncBtn.disabled = true;
-        syncBtn.querySelector('.btn-text')?.textContent = 'Memuat...';
+        const btnText = syncBtn.querySelector('.btn-text');
+        if (btnText) btnText.textContent = 'Memuat...';
         const data = await api('/api/search', { method: 'POST', body: JSON.stringify({ query: search || ' ', filterType: type === 'all' ? 'auto' : type }) });
         allData = data.matches || [];
         currentPage = 1;
@@ -732,7 +733,8 @@ async function loadData(type = 'all', search = '') {
         showToast('Error load data: ' + err.message, 'error');
     } finally {
         syncBtn.disabled = false;
-        syncBtn.querySelector('.btn-text')?.textContent = 'Sinkronkan dari Google Sheets';
+        const btnText2 = syncBtn.querySelector('.btn-text');
+        if (btnText2) btnText2.textContent = 'Sinkronkan dari Google Sheets';
     }
 }
 
