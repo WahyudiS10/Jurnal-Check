@@ -24,7 +24,7 @@
                     <span class="logo-text">JurnalCheck</span>
                 </div>
                 <div class="header-badges">
-                    <span class="badge badge-info">Database: Google Sheets</span>
+                    <span class="badge badge-info">Database: GS</span>
                     <span class="badge badge-warning">Ref: Stop Predatory Journals</span>
                 </div>
             </div>
@@ -141,7 +141,7 @@
                 <div class="database-container">
                     <div class="database-header">
                         <h2>Database Jurnal & Publisher</h2>
-                        <p>Kelola dan lihat data jurnal predator, discontinue, dan hijacked dari Google Sheets</p>
+                        <p>Kelola dan lihat data jurnal predator, discontinue, dan hijacked dari GS</p>
                     </div>
                     
                     <div class="database-controls">
@@ -159,7 +159,7 @@
                                 <path d="M23 4v6h-6M1 20v-6h6"/>
                                 <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
                             </svg>
-                            Sinkronkan dari Google Sheets
+                            Sinkronkan dari GS
                         </button>
                     </div>
 
@@ -338,7 +338,7 @@
                     </div>
 
                     <div class="guide-section" id="guide-google-sheets" style="display: none;">
-                        <h3>Konfigurasi Google Sheets</h3>
+                        <h3>Konfigurasi GS</h3>
                         <div class="setup-guide">
                             <h4>Struktur Sheet yang Diperlukan:</h4>
                             <div class="sheet-tabs">
@@ -413,7 +413,7 @@
                                     <table class="schema-table">
                                         <thead><tr><th>Key</th><th>Value</th><th>Deskripsi</th></tr></thead>
                                         <tbody>
-                                            <tr><td>sheet_id</td><td>Text</td><td>ID Google Sheets (dari URL)</td></tr>
+                                            <tr><td>sheet_id</td><td>Text</td><td>ID GS (dari URL)</td></tr>
                                             <tr><td>api_key</td><td>Text</td><td>Google API Key (opsional, untuk public sheet)</td></tr>
                                             <tr><td>auto_sync</td><td>Boolean</td><td>true/false - Auto sync on load</td></tr>
                                             <tr><td>sync_interval</td><td>Number</td><td>Jam antar sync otomatis</td></tr>
@@ -431,7 +431,6 @@
             <div class="footer-content">
                 <div class="footer-info">
                     <p><strong>JurnalCheck</strong> - Alat bantu deteksi jurnal predator, discontinue, dan hijacked</p>
-                    <p>Data referensi: <a href="https://github.com/stop-predatory-journals/stop-predatory-journals.github.io" target="_blank">Stop Predatory Journals</a> | <a href="https://scholarlyoa.com/" target="_blank">Beall's List</a> | <a href="https://cekjurnal.id/predator-daftar" target="_blank">CekJurnal.id (Predator)</a> | <a href="https://cekjurnal.id/discontinued-scopus" target="_blank">CekJurnal.id (Discontinued Scopus)</a></p>
                 </div>
                 <div class="footer-links" id="footer-admin-links" style="display: none;">
                     <a href="#" id="export-btn">Export Data</a>
@@ -441,7 +440,7 @@
             </div>
             <div class="footer-disclaimer">
                 <p><strong>Disclaimer:</strong> Aplikasi ini hanya alat bantu screening awal. Selalu lakukan verifikasi manual sebelum submit jurnal. Keputusan final ada pada peneliti.</p>
-                <p class="mt-2" style="font-weight: 600; color: var(--primary);">Developed by tezzaigha</p>
+                <p class="mt-2" style="font-weight: 600; color: var(--primary);">Coder by t3zz41gh424</p>
             </div>
         </footer>
     </div>
@@ -454,8 +453,8 @@
             </div>
             <div class="modal-body">
                 <div class="mb-6">
-                    <h3 class="mb-2">Konfigurasi Google Sheets Logging (Opsional)</h3>
-                    <p class="text-muted small mb-4">Masukkan URL Web App Google Apps Script untuk menyimpan log IP, waktu, dan query ke Google Sheets terpisah.</p>
+                    <h3 class="mb-2">Konfigurasi GS Logging (Opsional)</h3>
+                    <p class="text-muted small mb-4">Masukkan URL Web App Google Apps Script untuk menyimpan log IP, waktu, dan query ke GS terpisah.</p>
                     <div class="input-wrapper">
                         <input type="text" id="gas-url-input" class="search-input" style="width: 100%; padding: 0.75rem;" placeholder="https://script.google.com/macros/s/.../exec">
                     </div>
@@ -511,10 +510,10 @@
     <div class="toast-container" id="toast-container" role="region" aria-live="polite"></div>
 
     <script type="module">
-// JurnalCheck Frontend - Worker API Client
+
 const WORKER_BASE = 'https://jurnal-check.wahyudisofyan899.workers.dev';
 
-// --- Helpers ---
+
 function showToast(message, type = 'info') {
     const container = document.getElementById('toast-container');
     const toast = document.createElement('div');
@@ -551,7 +550,7 @@ async function api(endpoint, options = {}) {
     return res.json();
 }
 
-// --- Search Tab ---
+
 const searchForm = document.getElementById('search-form');
 const searchInput = document.getElementById('search-input');
 const searchBtn = document.getElementById('search-btn');
@@ -758,7 +757,7 @@ function renderResults(data) {
     resultsArea.classList.remove('hidden');
 }
 
-// --- Database Tab ---
+
 const typeFilter = document.getElementById('type-filter');
 const dbSearch = document.getElementById('db-search');
 const syncBtn = document.getElementById('sync-btn');
@@ -794,15 +793,14 @@ async function loadData(type = 'all', search = '') {
         const btnText = syncBtn.querySelector('.btn-text');
         if (btnText) btnText.textContent = 'Memuat...';
 
-        // Map database filter type to valid API filterType
+       
         let apiFilter = 'auto';
         if (type === 'predatory') apiFilter = 'journal';
         else if (type === 'hijacked') apiFilter = 'journal';
         else if (type === 'discontinued') apiFilter = 'journal';
         else if (type === 'publisher') apiFilter = 'publisher';
 
-        // Use a valid query that matches data (Worker rejects empty/whitespace-only)
-        // "science" matches many entries across journals/publishers
+    
         const apiQuery = search ? search.trim() : 'science';
 
         const data = await api('/api/search', { method: 'POST', body: JSON.stringify({ query: apiQuery, filterType: apiFilter }) });
@@ -814,7 +812,7 @@ async function loadData(type = 'all', search = '') {
     } finally {
         syncBtn.disabled = false;
         const btnText2 = syncBtn.querySelector('.btn-text');
-        if (btnText2) btnText2.textContent = 'Sinkronkan dari Google Sheets';
+        if (btnText2) btnText2.textContent = 'Sinkronkan';
     }
 }
 
@@ -869,14 +867,14 @@ syncBtn.addEventListener('click', async () => {
     const syncText = syncBtn.querySelector('.btn-text');
     if (syncText) syncText.textContent = 'Menyinkronkan...';
 
-    // Prompt for admin token (stored in localStorage for session)
+   
     let adminToken = localStorage.getItem('jc-admin-token');
     if (!adminToken) {
         adminToken = prompt('Masukkan ADMIN_TOKEN untuk sync:');
         if (adminToken) localStorage.setItem('jc-admin-token', adminToken);
         else {
             syncBtn.disabled = false;
-            if (syncText) syncText.textContent = 'Sinkronkan dari Google Sheets';
+            if (syncText) syncText.textContent = 'Sinkronkan dari GS';
             return;
         }
     }
@@ -892,13 +890,11 @@ syncBtn.addEventListener('click', async () => {
     } finally {
         syncBtn.disabled = false;
         const syncText2 = syncBtn.querySelector('.btn-text');
-        if (syncText2) syncText2.textContent = 'Sinkronkan dari Google Sheets';
+        if (syncText2) syncText2.textContent = 'Sinkronkan dari GS';
     }
 });
 
-// --- Guide Tab --- (static content, no JS needed)
 
-// --- Settings Modal ---
 const settingsModal = document.getElementById('settings-modal');
 const settingsClose = document.getElementById('settings-close');
 const settingsCloseBtn = document.getElementById('settings-close-btn');
@@ -962,14 +958,14 @@ adminLogoutBtn?.addEventListener('click', () => {
     showToast('Logged out', 'info');
 });
 
-// --- Admin Check ---
+
 async function checkAdmin() {
     const saved = localStorage.getItem('jc-admin');
     if (saved) {
         footerAdminLinks.style.display = 'flex';
         return;
     }
-    // Prompt password
+   
     const pass = prompt('Masukkan password admin:');
     if (!pass) return;
     try {
@@ -980,7 +976,7 @@ async function checkAdmin() {
     } catch (err) { showToast('Password salah', 'error'); }
 }
 
-// --- Init ---
+
 document.querySelectorAll('.nav-tab').forEach(tab => {
     tab.addEventListener('click', () => {
         document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
@@ -992,15 +988,15 @@ document.querySelectorAll('.nav-tab').forEach(tab => {
     });
 });
 
-// Enter key on search input
+
 searchInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') searchForm.dispatchEvent(new Event('submit')); });
 
-// Admin link in footer
+
 document.getElementById('settings-btn')?.addEventListener('click', (e) => { e.preventDefault(); openSettings(); checkAdmin(); });
 document.getElementById('export-btn')?.addEventListener('click', async (e) => { e.preventDefault(); checkAdmin(); });
 document.getElementById('import-btn')?.addEventListener('click', async (e) => { e.preventDefault(); checkAdmin(); });
 
-// Load history on start
+
 renderHistory();
 
 </script>
