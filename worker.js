@@ -23,6 +23,9 @@ const REF_URLS = {
     publishers: 'https://raw.githubusercontent.com/stop-predatory-journals/stop-predatory-journals.github.io/master/_data/publishers.csv',
     hijacked: 'https://raw.githubusercontent.com/stop-predatory-journals/stop-predatory-journals.github.io/master/_data/hijacked.csv',
     discontinued: 'https://raw.githubusercontent.com/WahyudiS10/Jurnal-Check/main/data/scopus-discontinued.json',
+    safe_journals: 'https://raw.githubusercontent.com/WahyudiS10/Jurnal-Check/main/data/jurnal.json',
+    safe_scopus: 'https://raw.githubusercontent.com/WahyudiS10/Jurnal-Check/main/data/jurnal_scopus.json',
+    safe_doaj: 'https://raw.githubusercontent.com/WahyudiS10/Jurnal-Check/main/data/jurnal_doaj.json',
 };
 
 // ====== OpenAlex + Crossref (gratis, tanpa API key; optional api_key di KV) ======
@@ -260,6 +263,14 @@ function evaluateRisk(localMatch, scimagoData) {
             statusClass = 'safe'; summary = 'TIDAK DITEMUKAN DI DATABASE PREDATOR'; recommendation = 'VERIFIKASI MANUAL DISARANKAN';
             suggestions = ['Jurnal tidak terdaftar di database predator kami','Tetap cek indeks Scopus/DOAJ/WoS dan reputasi publisher','Gunakan ThinkCheckSubmit.org untuk checklist lengkap'];
         }
+    } else if (matchType === 'safe') {
+        statusClass = 'safe'; summary = 'AMAN - JURNAL TERCATAT DI DATABASE BEREPUTASI'; recommendation = 'RELATIF AMAN UNTUK SUBMIT';
+        suggestions = [
+            `Jurnal ini terdaftar dalam ${match._source || 'database aman'}`,
+            `Sinta: ${match.sinta || 'N/A'}; Scopus: ${match.scopus || 'N/A'}`,
+            'Verifikasi status terbaru di website resmi jurnal',
+            'Cek APC, peer review process, dan reputasi editor'
+        ];
     } else {
         statusClass = 'warning'; summary = 'TIDAK DITEMUKAN DATA REFERENSI'; recommendation = 'PERLU VERIFIKASI MANDIRI';
         suggestions = ['Jurnal tidak ditemukan di database predator maupun indeks bereputasi','Cek manual: ISSN Portal, Scopus, DOAJ, Web of Science','Verifikasi website publisher, editorial board, APC transparency','Hati-hati dengan jurnal baru / baru diluncurkan'];
@@ -436,7 +447,7 @@ async function fetchUrlMetadata(query, apiKey) {
 
 async function loadData(env) {
     // Load from KV cache; fall back to fetch if not cached
-    let journals = [], publishers = [], hijacked = [], discontinued = [], cekjurnal = [], beallHij = [], scopusDisc = [];
+    let journals = [], publishers = [], hijacked = [], discontinued = [], cekjurnal = [], beallHij = [], scopusDisc = [], safeJournals = [];
 
     const cachedJ = await env.JURNAL_DB.get('journals');
     if (cachedJ) journals = JSON.parse(cachedJ);
@@ -495,6 +506,53 @@ async function loadData(env) {
         } catch (e) { scopusDisc = []; }
     }
 
+    // Load safe journals (3 sources: jurnal.json, jurnal_scopus.json, jurnal_doaj.json)
+    const cachedSafe = await env.JURNAL_DB.get('safe_journals');
+    if (cachedSafe) safeJournals = JSON.parse(cachedSafe);
+    else {
+        try {
+            // Fetch all 3 in parallel
+            const [safe1, safe2, safe3] = await Promise.all([
+                fetchJSON(REF_URLS.safe_journals).then(d => (d.journals || d || []).map(j => ({
+                    name: j.nama || j.name || '',
+                    issn: j.e_issn || j.p_issn || j.issn || '',
+                    publisher: j.penerbit || j.publisher || '',
+                    sinta: j.sinta || null,
+                    scopus: j.scopus || null,
+                    source: 'CekJurnal + Sinta'
+                }))).catch(() => []),
+                fetchJSON(REF_URLS.safe_scopus).then(d => (d.journals || d || []).map(j => ({
+                    name: j.nama || j.name || '',
+                    issn: j.e_issn || j.p_issn || j.issn || '',
+                    publisher: j.penerbit || j.publisher || '',
+                    sinta: j.sinta || null,
+                    scopus: j.scopus || null,
+                    source: 'Scopus'
+                }))).catch(() => []),
+                fetchJSON(REF_URLS.safe_doaj).then(d => (d.journals || d || []).map(j => ({
+                    name: j.nama || j.name || '',
+                    issn: j.e_issn || j.p_issn || j.issn || '',
+                    publisher: j.penerbit || j.publisher || '',
+                    sinta: j.sinta || null,
+                    scopus: j.scopus || null,
+                    source: 'DOAJ'
+                }))).catch(() => [])
+            ]);
+            // Merge all safe journals
+            const allSafe = [...safe1, ...safe2, ...safe3];
+            // Deduplicate by name+issn
+            const seen = new Set();
+            const uniqueSafe = allSafe.filter(j => {
+                const key = `${(j.name||'').toLowerCase().trim()}|${(j.issn||'').trim()}`;
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+            });
+            safeJournals = uniqueSafe;
+            await env.JURNAL_DB.put('safe_journals', JSON.stringify(safeJournals));
+        } catch (e) { safeJournals = []; }
+    }
+
     // Merge cekjurnal -> journals/publishers
     const existingJ = new Set(journals.map(j => (j.name || '').toLowerCase()));
     const existingP = new Set(publishers.map(p => (p.name || '').toLowerCase()));
@@ -533,7 +591,7 @@ async function loadData(env) {
         if (!existingD.has((item.name || '').toLowerCase())) existingD.add((item.name || '').toLowerCase());
     });
 
-    return { journals, publishers, hijacked, discontinued: scopusDisc };
+    return { journals, publishers, hijacked, discontinued: scopusDisc, safeJournals };
 }
 
 function searchLocal(query, data, options, detectedType, externalInfo = null) {
@@ -587,6 +645,20 @@ function searchLocal(query, data, options, detectedType, externalInfo = null) {
                     ...item, _matchType: 'discontinued', _score: 75,
                     _title: item.name, _subtitle: 'DISCONTINUED / REMOVED FROM SCOPUS',
                     _reason: `Jurnal ini telah dihentikan atau dihapus dari indeks Scopus${idxInfo}${yearInfo}.${covInfo} Artikel yang sudah terbit tetap valid dan terindeks, tetapi jurnal ini tidak lagi menerima submission baru untuk indeksasi Scopus.`
+                });
+            }
+        });
+    }
+
+    // Check safe journals (upgrade match score if found in safe list)
+    if (doJournal) {
+        data.safeJournals.forEach(item => {
+            const n = (item.name || '').toLowerCase(), issn = (item.issn || '').toLowerCase();
+            if (isMatch(query, [n, issn], options.exactMatch, detectedType)) {
+                matches.push({
+                    ...item, _matchType: 'safe', _score: 5,
+                    _title: item.name, _subtitle: 'SAFE JOURNAL (Sinta/Scopus/DOAJ)',
+                    _reason: `Jurnal ini terdaftar dalam daftar jurnal aman (${item.source}). Sinta: ${item.sinta || '-'}; Scopus: ${item.scopus || '-'}.`
                 });
             }
         });
@@ -788,6 +860,40 @@ export default {
                 const c = await fetchJSON('https://jurnalcheck.com/cekjurnal-predator.json').catch(() => []);
                 const b = await fetchJSON('https://jurnalcheck.com/beallslist-hijacked.json').catch(() => []);
                 const s = await fetchJSON(REF_URLS.discontinued).catch(() => []);
+                const [safe1, safe2, safe3] = await Promise.all([
+                    fetchJSON(REF_URLS.safe_journals).then(d => (d.journals || d || []).map(j => ({
+                        name: j.nama || j.name || '',
+                        issn: j.e_issn || j.p_issn || j.issn || '',
+                        publisher: j.penerbit || j.publisher || '',
+                        sinta: j.sinta || null,
+                        scopus: j.scopus || null,
+                        source: 'CekJurnal + Sinta'
+                    }))).catch(() => []),
+                    fetchJSON(REF_URLS.safe_scopus).then(d => (d.journals || d || []).map(j => ({
+                        name: j.nama || j.name || '',
+                        issn: j.e_issn || j.p_issn || j.issn || '',
+                        publisher: j.penerbit || j.publisher || '',
+                        sinta: j.sinta || null,
+                        scopus: j.scopus || null,
+                        source: 'Scopus'
+                    }))).catch(() => []),
+                    fetchJSON(REF_URLS.safe_doaj).then(d => (d.journals || d || []).map(j => ({
+                        name: j.nama || j.name || '',
+                        issn: j.e_issn || j.p_issn || j.issn || '',
+                        publisher: j.penerbit || j.publisher || '',
+                        sinta: j.sinta || null,
+                        scopus: j.scopus || null,
+                        source: 'DOAJ'
+                    }))).catch(() => [])
+                ]);
+                const allSafe = [...safe1, ...safe2, ...safe3];
+                const seen = new Set();
+                const uniqueSafe = allSafe.filter(j => {
+                    const key = `${(j.name||'').toLowerCase().trim()}|${(j.issn||'').trim()}`;
+                    if (seen.has(key)) return false;
+                    seen.add(key);
+                    return true;
+                });
 
                 await env.JURNAL_DB.put('journals', JSON.stringify(j));
                 await env.JURNAL_DB.put('publishers', JSON.stringify(p));
@@ -795,11 +901,12 @@ export default {
                 await env.JURNAL_DB.put('cekjurnal', JSON.stringify(c));
                 await env.JURNAL_DB.put('beall_hijacked', JSON.stringify(b));
                 await env.JURNAL_DB.put('scopus_discontinued', JSON.stringify(s));
+                await env.JURNAL_DB.put('safe_journals', JSON.stringify(uniqueSafe));
 
                 const elapsed = Date.now() - t0;
                 await logActivity(env, { timestamp: new Date().toISOString(), ip, userAgent: request.headers.get('user-agent') || '', query: 'SYNC', inputType: 'admin', resultSummary: 'OK', riskScore: 0, elapsedMs: elapsed });
 
-                return json({ ok: true, counts: { journals: j.length, publishers: p.length, hijacked: h.length, cekjurnal: c.length, beall_hijacked: b.length, scopus_discontinued: s.length }, elapsedMs: elapsed });
+                return json({ ok: true, counts: { journals: j.length, publishers: p.length, hijacked: h.length, cekjurnal: c.length, beall_hijacked: b.length, scopus_discontinued: s.length, safe_journals: uniqueSafe.length }, elapsedMs: elapsed });
             }
 
             // ---- /api/admin-check ----
