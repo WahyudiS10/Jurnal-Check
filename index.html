@@ -572,7 +572,7 @@ searchForm.addEventListener('submit', async (e) => {
     resultsArea.classList.add('hidden');
     resultsArea.innerHTML = '';
     try {
-        const data = await api('/api/search', { method: 'POST', body: JSON.stringify({ query, type }) });
+        const data = await api('/api/search', { method: 'POST', body: JSON.stringify({ query, filterType: type }) });
         renderResults(data);
         addToHistory(query);
         historySection.classList.remove('hidden');
@@ -622,8 +622,8 @@ clearHistoryBtn.addEventListener('click', () => {
 });
 
 function renderResults(data) {
-    const { results, query, type, scored } = data;
-    if (!results || results.length === 0) {
+    const { matches, evaluated, query, detectedType, scimago } = data;
+    if (!matches || matches.length === 0) {
         resultsArea.innerHTML = `
             <div class="result-card safe">
                 <div class="result-header">
@@ -631,29 +631,50 @@ function renderResults(data) {
                     <h3>Tidak ditemukan di database</h3>
                 </div>
                 <p>"${query}" tidak terdaftar di database predator, hijacked, atau discontinued.</p>
-                <div class="result-meta">Tipe pencarian: ${type} | Waktu: ${new Date().toLocaleString('id-ID')}</div>
+                <div class="result-meta">Tipe: ${detectedType} | Waktu: ${new Date().toLocaleString('id-ID')}</div>
             </div>`;
         resultsArea.classList.remove('hidden');
         return;
     }
 
-    resultsArea.innerHTML = results.map((r, i) => {
-        const score = scored ? scored[i] : null;
+    const results = matches.map((m, i) => ({
+        ...m,
+        risk: evaluated?.[i]?.risk
+    }));
+
+    resultsArea.innerHTML = results.map((r) => {
+        const risk = r.risk;
+        const score = risk ? risk.score : r._score || 0;
+        const statusClass = risk ? risk.statusClass : 'safe';
+        const summary = risk ? risk.summary : 'UNKNOWN';
+        const recommendations = risk ? risk.recommendation : '';
+        const suggestions = risk && risk.suggestions ? risk.suggestions : [];
+
         const badgeClass = score >= 90 ? 'badge-critical' : score >= 70 ? 'badge-high' : score >= 40 ? 'badge-medium' : score >= 10 ? 'badge-low' : 'badge-safe';
         const scoreLabel = score >= 90 ? 'Critical' : score >= 70 ? 'High Risk' : score >= 40 ? 'Medium' : score >= 10 ? 'Low' : 'Safe';
+
+        const title = r._title || r.name || r.hijacked || 'Unknown';
+        const subtitle = r._subtitle || '';
+        const reason = r._reason || '';
+
+        let detailRows = '';
+        if (r.url) detailRows += `<p><strong>URL:</strong> <a href="${r.url}" target="_blank">${r.url}</a></p>`;
+        if (r.issn) detailRows += `<p><strong>ISSN:</strong> ${r.issn}</p>`;
+        if (r.publisher) detailRows += `<p><strong>Publisher:</strong> ${r.publisher}</p>`;
+        if (r.authentic) detailRows += `<p><strong>Jurnal Asli:</strong> ${r.authentic} ${r.authenticurl ? `(<a href="${r.authenticurl}" target="_blank">link</a>)` : ''}</p>`;
+        if (r.year) detailRows += `<p><strong>Tahun:</strong> ${r.year}</p>`;
+        if (r._source) detailRows += `<p class="result-meta">Sumber: ${r._source} | Origin: ${r._origin || ''}</p>`;
+
         return `
-        <div class="result-card ${score >= 90 ? 'critical' : score >= 70 ? 'high' : score >= 40 ? 'medium' : score >= 10 ? 'low' : 'safe'}">
+        <div class="result-card ${statusClass}">
             <div class="result-header">
-                <span class="badge ${badgeClass}">${scoreLabel}${score !== null ? ' (' + score + ')' : ''}</span>
-                <h3>${r.name || r.hijacked_name || r.hijacked || 'Unknown'}</h3>
+                <span class="badge ${badgeClass}">${scoreLabel} (${score})</span>
+                <h3>${title} ${subtitle ? `<small>${subtitle}</small>` : ''}</h3>
             </div>
             <div class="result-body">
-                ${r.url ? `<p><strong>URL:</strong> <a href="${r.url}" target="_blank">${r.url}</a></p>` : ''}
-                ${r.issn ? `<p><strong>ISSN:</strong> ${r.issn}</p>` : ''}
-                ${r.publisher ? `<p><strong>Publisher:</strong> ${r.publisher}</p>` : ''}
-                ${r.details ? `<p><strong>Detail:</strong> ${r.details}</p>` : ''}
-                ${r.authentic_name ? `<p><strong>Jurnal Asli:</strong> ${r.authentic_name} (${r.authentic_url || ''})</p>` : ''}
-                ${r._source ? `<p class="result-meta">Sumber: ${r._source} | Origin: ${r._origin || ''}</p>` : ''}
+                ${reason ? `<p style="font-weight:600;">${reason}</p>` : ''}
+                ${detailRows}
+                ${suggestions.length ? `<div class="suggestions"><strong>Saran:</strong><ul>${suggestions.map(s => `<li>${s}</li>`).join('')}</ul></div>` : ''}
             </div>
         </div>`;
     }).join('');
@@ -694,8 +715,8 @@ async function loadData(type = 'all', search = '') {
     try {
         syncBtn.disabled = true;
         syncBtn.querySelector('.btn-text')?.textContent = 'Memuat...';
-        const data = await api('/api/search', { method: 'POST', body: JSON.stringify({ query: search || ' ', type: type === 'all' ? 'auto' : type }) });
-        allData = data.results || [];
+        const data = await api('/api/search', { method: 'POST', body: JSON.stringify({ query: search || ' ', filterType: type === 'all' ? 'auto' : type }) });
+        allData = data.matches || [];
         currentPage = 1;
         renderTable();
     } catch (err) {

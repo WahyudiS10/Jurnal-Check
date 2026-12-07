@@ -15,7 +15,7 @@
  *   GET  /api/logs              -> log aktivitas terakhir (untuk admin, butuh ADMIN_TOKEN)
  */
 
-const FRONTEND = 'https://jurnalcheck.com/';
+const FRONTEND = 'https://cekjurnal.kelasdata.my.id/';
 
 // ====== Reference CSV URLs (public, di-fetch langsung di Worker saat /api/sync) ======
 const REF_URLS = {
