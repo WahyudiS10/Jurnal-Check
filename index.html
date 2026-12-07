@@ -795,8 +795,9 @@ async function loadData(type = 'all', search = '') {
         else if (type === 'discontinued') apiFilter = 'journal';
         else if (type === 'publisher') apiFilter = 'publisher';
 
-        // Use a valid query char (Worker rejects empty/whitespace-only query)
-        const apiQuery = search ? search.trim() : 'a';
+        // Use a valid query that matches data (Worker rejects empty/whitespace-only)
+        // "science" matches many entries across journals/publishers
+        const apiQuery = search ? search.trim() : 'science';
 
         const data = await api('/api/search', { method: 'POST', body: JSON.stringify({ query: apiQuery, filterType: apiFilter }) });
         allData = data.matches || [];
