@@ -1,0 +1,27 @@
+{
+  "name": "jurnal-check",
+  "version": "1.0.0",
+  "description": "Aplikasi web client-side untuk memeriksa status jurnal (Predator, Discontinued, Hijacked) menggunakan database referensi **Stop Predatory Journals**, **CekJurnal.id**, dan metadata **SCImago (SJR)** via OpenAlex API.",
+  "main": "app.js",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "sync": "node scripts/sync-data.mjs",
+    "dev": "wrangler dev",
+    "logs": "wrangler tail"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WahyudiS10/Jurnal-Check.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/WahyudiS10/Jurnal-Check/issues"
+  },
+  "homepage": "https://github.com/WahyudiS10/Jurnal-Check#readme",
+  "devDependencies": {
+    "wrangler": "^4.171.1"
+  }
+}

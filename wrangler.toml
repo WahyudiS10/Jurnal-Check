@@ -1,0 +1,18 @@
+# Cloudflare Worker - JurnalCheck Backend
+#
+# Deploy:
+#   1. npx wrangler secret put ADMIN_TOKEN          # untuk /api/sync, /api/logs, /api/set-openalex-key
+#   2. npx wrangler secret put ADMIN_PASS           # untuk /api/admin-check (login admin frontend)
+#   3. npx wrangler deploy
+#
+# KV namespaces sudah dibuat:
+#   production id: 9724c8c615f3417b99012b81e9b172f7
+#   preview    id: 7b12e8dbff2a4e89b5dc83589ca2378b
+
+name = "jurnal-check"
+main = "worker.js"
+compatibility_date = "2024-12-01"
+
+kv_namespaces = [
+  { binding = "JURNAL_DB", id = "9724c8c615f3417b99012b81e9b172f7", preview_id = "7b12e8dbff2a4e89b5dc83589ca2378b" }
+]

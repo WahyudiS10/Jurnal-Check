@@ -510,6 +510,371 @@
 
     <div class="toast-container" id="toast-container" role="region" aria-live="polite"></div>
 
-    <script type="module" src="app.js"></script>
+    <script type="module">
+// JurnalCheck Frontend - Worker API Client
+const WORKER_BASE = 'https://jurnal-check.wahyudisofyan899.workers.dev';
+
+// --- Helpers ---
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => toast.classList.add('show'), 10);
+    setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+function setLoading(btn, loading) {
+    const text = btn.querySelector('.btn-text');
+    const load = btn.querySelector('.btn-loading');
+    if (loading) {
+        text?.classList.add('hidden');
+        load?.classList.remove('hidden');
+        btn.disabled = true;
+    } else {
+        text?.classList.remove('hidden');
+        load?.classList.add('hidden');
+        btn.disabled = false;
+    }
+}
+
+async function api(endpoint, options = {}) {
+    const res = await fetch(`${WORKER_BASE}${endpoint}`, {
+        headers: { 'Content-Type': 'application/json', ...options.headers },
+        ...options,
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: res.statusText }));
+        throw new Error(err.error || `HTTP ${res.status}`);
+    }
+    return res.json();
+}
+
+// --- Search Tab ---
+const searchForm = document.getElementById('search-form');
+const searchInput = document.getElementById('search-input');
+const searchBtn = document.getElementById('search-btn');
+const searchTypeFilter = document.getElementById('search-type-filter');
+const resultsArea = document.getElementById('results-area');
+const clearBtn = document.getElementById('clear-btn');
+const historySection = document.getElementById('history-section');
+const historyList = document.getElementById('history-list');
+const clearHistoryBtn = document.getElementById('clear-history-btn');
+const exampleChips = document.querySelectorAll('.example-chip');
+
+searchForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const query = searchInput.value.trim();
+    if (!query) return;
+    const type = searchTypeFilter.value;
+    setLoading(searchBtn, true);
+    resultsArea.classList.add('hidden');
+    resultsArea.innerHTML = '';
+    try {
+        const data = await api('/api/search', { method: 'POST', body: JSON.stringify({ query, type }) });
+        renderResults(data);
+        addToHistory(query);
+        historySection.classList.remove('hidden');
+    } catch (err) {
+        showToast('Error: ' + err.message, 'error');
+    } finally {
+        setLoading(searchBtn, false);
+    }
+});
+
+clearBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    searchInput.focus();
+});
+
+exampleChips.forEach(chip => {
+    chip.addEventListener('click', () => {
+        searchInput.value = chip.dataset.query;
+        searchForm.dispatchEvent(new Event('submit'));
+    });
+});
+
+function addToHistory(query) {
+    let hist = JSON.parse(localStorage.getItem('jc-history') || '[]');
+    hist = hist.filter(q => q !== query);
+    hist.unshift(query);
+    hist = hist.slice(0, 10);
+    localStorage.setItem('jc-history', JSON.stringify(hist));
+    renderHistory();
+}
+
+function renderHistory() {
+    const hist = JSON.parse(localStorage.getItem('jc-history') || '[]');
+    historyList.innerHTML = hist.map(q => `<button class="example-chip" style="background: var(--secondary);">${q}</button>`).join('');
+    historyList.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+            searchInput.value = btn.textContent;
+            searchForm.dispatchEvent(new Event('submit'));
+        });
+    });
+}
+
+clearHistoryBtn.addEventListener('click', () => {
+    localStorage.removeItem('jc-history');
+    renderHistory();
+    historySection.classList.add('hidden');
+});
+
+function renderResults(data) {
+    const { results, query, type, scored } = data;
+    if (!results || results.length === 0) {
+        resultsArea.innerHTML = `
+            <div class="result-card safe">
+                <div class="result-header">
+                    <span class="badge badge-safe">AMAN</span>
+                    <h3>Tidak ditemukan di database</h3>
+                </div>
+                <p>"${query}" tidak terdaftar di database predator, hijacked, atau discontinued.</p>
+                <div class="result-meta">Tipe pencarian: ${type} | Waktu: ${new Date().toLocaleString('id-ID')}</div>
+            </div>`;
+        resultsArea.classList.remove('hidden');
+        return;
+    }
+
+    resultsArea.innerHTML = results.map((r, i) => {
+        const score = scored ? scored[i] : null;
+        const badgeClass = score >= 90 ? 'badge-critical' : score >= 70 ? 'badge-high' : score >= 40 ? 'badge-medium' : score >= 10 ? 'badge-low' : 'badge-safe';
+        const scoreLabel = score >= 90 ? 'Critical' : score >= 70 ? 'High Risk' : score >= 40 ? 'Medium' : score >= 10 ? 'Low' : 'Safe';
+        return `
+        <div class="result-card ${score >= 90 ? 'critical' : score >= 70 ? 'high' : score >= 40 ? 'medium' : score >= 10 ? 'low' : 'safe'}">
+            <div class="result-header">
+                <span class="badge ${badgeClass}">${scoreLabel}${score !== null ? ' (' + score + ')' : ''}</span>
+                <h3>${r.name || r.hijacked_name || r.hijacked || 'Unknown'}</h3>
+            </div>
+            <div class="result-body">
+                ${r.url ? `<p><strong>URL:</strong> <a href="${r.url}" target="_blank">${r.url}</a></p>` : ''}
+                ${r.issn ? `<p><strong>ISSN:</strong> ${r.issn}</p>` : ''}
+                ${r.publisher ? `<p><strong>Publisher:</strong> ${r.publisher}</p>` : ''}
+                ${r.details ? `<p><strong>Detail:</strong> ${r.details}</p>` : ''}
+                ${r.authentic_name ? `<p><strong>Jurnal Asli:</strong> ${r.authentic_name} (${r.authentic_url || ''})</p>` : ''}
+                ${r._source ? `<p class="result-meta">Sumber: ${r._source} | Origin: ${r._origin || ''}</p>` : ''}
+            </div>
+        </div>`;
+    }).join('');
+    resultsArea.classList.remove('hidden');
+}
+
+// --- Database Tab ---
+const typeFilter = document.getElementById('type-filter');
+const dbSearch = document.getElementById('db-search');
+const syncBtn = document.getElementById('sync-btn');
+const dbBody = document.getElementById('database-body');
+const pagination = document.getElementById('pagination');
+const dbTotalCount = document.getElementById('db-total-count');
+const statElements = {
+    journals: document.getElementById('stat-journals'),
+    publishers: document.getElementById('stat-publishers'),
+    hijacked: document.getElementById('stat-hijacked'),
+    discontinued: document.getElementById('stat-discontinued'),
+    lastUpdate: document.getElementById('stat-last-update'),
+};
+
+let currentPage = 1;
+const PAGE_SIZE = 25;
+let allData = [];
+
+async function loadStats() {
+    try {
+        const data = await api('/api/stats');
+        Object.entries(statElements).forEach(([key, el]) => {
+            if (el) el.textContent = data[key] ?? '-';
+        });
+    } catch (err) {
+        console.error('Stats load failed:', err);
+    }
+}
+
+async function loadData(type = 'all', search = '') {
+    try {
+        syncBtn.disabled = true;
+        syncBtn.querySelector('.btn-text')?.textContent = 'Memuat...';
+        const data = await api('/api/search', { method: 'POST', body: JSON.stringify({ query: search || ' ', type: type === 'all' ? 'auto' : type }) });
+        allData = data.results || [];
+        currentPage = 1;
+        renderTable();
+    } catch (err) {
+        showToast('Error load data: ' + err.message, 'error');
+    } finally {
+        syncBtn.disabled = false;
+        syncBtn.querySelector('.btn-text')?.textContent = 'Sinkronkan dari Google Sheets';
+    }
+}
+
+function renderTable() {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const pageData = allData.slice(start, start + PAGE_SIZE);
+    dbBody.innerHTML = pageData.map((r, i) => `
+        <tr>
+            <td>${start + i + 1}</td>
+            <td><span class="badge badge-${r._source?.includes('discontinued') ? 'warning' : r._source?.includes('hijacked') ? 'danger' : 'info'}">${r._source || 'unknown'}</span></td>
+            <td>${r.name || r.hijacked_name || r.hijacked || ''}</td>
+            <td>${r.url ? `<a href="${r.url}" target="_blank">${r.url}</a>` : ''}</td>
+            <td>${r.issn || ''}</td>
+            <td>${r.publisher || ''}</td>
+            <td>${r.status || ''}</td>
+            <td><button class="btn btn-secondary text-xs" onclick="showDetail(${JSON.stringify(r).replace(/"/g, '&quot;')})">Detail</button></td>
+        </tr>
+    `).join('');
+    dbTotalCount.textContent = allData.length;
+    renderPagination();
+}
+
+function renderPagination() {
+    const totalPages = Math.ceil(allData.length / PAGE_SIZE);
+    if (totalPages <= 1) { pagination.innerHTML = ''; return; }
+    pagination.innerHTML = `
+        <button ${currentPage === 1 ? 'disabled' : ''} onclick="changePage(${currentPage - 1})">&laquo; Prev</button>
+        <span>Page ${currentPage} / ${totalPages}</span>
+        <button ${currentPage === totalPages ? 'disabled' : ''} onclick="changePage(${currentPage + 1})">Next &raquo;</button>
+    `;
+}
+
+window.changePage = (page) => {
+    currentPage = page;
+    renderTable();
+};
+
+window.showDetail = (r) => {
+    const modal = document.getElementById('detail-modal');
+    const title = document.getElementById('modal-title');
+    const body = document.getElementById('modal-body');
+    title.textContent = r.name || r.hijacked_name || 'Detail';
+    body.innerHTML = Object.entries(r).map(([k, v]) => v ? `<div><strong>${k}:</strong> ${v}</div>` : '').join('');
+    modal.classList.remove('hidden');
+};
+
+typeFilter.addEventListener('change', () => loadData(typeFilter.value, dbSearch.value));
+dbSearch.addEventListener('input', () => loadData(typeFilter.value, dbSearch.value));
+
+syncBtn.addEventListener('click', async () => {
+    syncBtn.disabled = true;
+    syncBtn.querySelector('.btn-text').textContent = 'Menyinkronkan...';
+    try {
+        const res = await api('/api/sync', { method: 'POST' });
+        showToast(`Sync selesai: ${res.message || 'OK'}`, 'success');
+        await loadStats();
+        await loadData();
+    } catch (err) {
+        showToast('Sync gagal: ' + err.message, 'error');
+    } finally {
+        syncBtn.disabled = false;
+        syncBtn.querySelector('.btn-text').textContent = 'Sinkronkan dari Google Sheets';
+    }
+});
+
+// --- Guide Tab --- (static content, no JS needed)
+
+// --- Settings Modal ---
+const settingsModal = document.getElementById('settings-modal');
+const settingsClose = document.getElementById('settings-close');
+const settingsCloseBtn = document.getElementById('settings-close-btn');
+const adminLogoutBtn = document.getElementById('admin-logout-btn');
+const saveGasBtn = document.getElementById('save-gas-btn');
+const saveOpenalexBtn = document.getElementById('save-openalex-btn');
+const gasUrlInput = document.getElementById('gas-url-input');
+const openalexInput = document.getElementById('openalex-api-key-input');
+const downloadLogBtn = document.getElementById('download-log-btn');
+const localLogsList = document.getElementById('local-logs-list');
+const footerAdminLinks = document.getElementById('footer-admin-links');
+
+function openSettings() { settingsModal.classList.remove('hidden'); loadLocalLogs(); }
+function closeSettings() { settingsModal.classList.add('hidden'); }
+
+settingsClose?.addEventListener('click', closeSettings);
+settingsCloseBtn?.addEventListener('click', closeSettings);
+settingsModal?.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettings(); });
+
+saveGasBtn?.addEventListener('click', async () => {
+    const url = gasUrlInput.value.trim();
+    if (!url) return showToast('Masukkan URL GAS', 'error');
+    try {
+        await api('/api/set-gas-url', { method: 'POST', body: JSON.stringify({ url }) });
+        showToast('GAS URL disimpan', 'success');
+    } catch (err) { showToast('Gagal: ' + err.message, 'error'); }
+});
+
+saveOpenalexBtn?.addEventListener('click', async () => {
+    const key = openalexInput.value.trim();
+    try {
+        await api('/api/set-openalex-key', { method: 'POST', body: JSON.stringify({ key }) });
+        showToast('OpenAlex key disimpan', 'success');
+    } catch (err) { showToast('Gagal: ' + err.message, 'error'); }
+});
+
+downloadLogBtn?.addEventListener('click', async () => {
+    try {
+        const data = await api('/api/logs');
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `jurnallog-${Date.now()}.json`;
+        a.click();
+    } catch (err) { showToast('Gagal download log: ' + err.message, 'error'); }
+});
+
+async function loadLocalLogs() {
+    try {
+        const data = await api('/api/logs');
+        localLogsList.innerHTML = (data.logs || []).slice(-50).reverse().map(l =>
+            `<div>${new Date(l.timestamp).toLocaleString('id-ID')} | ${l.ip || 'local'} | ${l.query}</div>`
+        ).join('');
+    } catch (err) { localLogsList.textContent = 'Error: ' + err.message; }
+}
+
+adminLogoutBtn?.addEventListener('click', () => {
+    localStorage.removeItem('jc-admin');
+    footerAdminLinks.style.display = 'none';
+    closeSettings();
+    showToast('Logged out', 'info');
+});
+
+// --- Admin Check ---
+async function checkAdmin() {
+    const saved = localStorage.getItem('jc-admin');
+    if (saved) {
+        footerAdminLinks.style.display = 'flex';
+        return;
+    }
+    // Prompt password
+    const pass = prompt('Masukkan password admin:');
+    if (!pass) return;
+    try {
+        await api('/api/admin-check', { method: 'POST', body: JSON.stringify({ password: pass }) });
+        localStorage.setItem('jc-admin', '1');
+        footerAdminLinks.style.display = 'flex';
+        showToast('Admin login berhasil', 'success');
+    } catch (err) { showToast('Password salah', 'error'); }
+}
+
+// --- Init ---
+document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+        if (tab.dataset.tab === 'database') { loadStats(); loadData(); }
+        if (tab.dataset.tab === 'search') { renderHistory(); }
+    });
+});
+
+// Enter key on search input
+searchInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') searchForm.dispatchEvent(new Event('submit')); });
+
+// Admin link in footer
+document.getElementById('settings-btn')?.addEventListener('click', (e) => { e.preventDefault(); openSettings(); checkAdmin(); });
+document.getElementById('export-btn')?.addEventListener('click', async (e) => { e.preventDefault(); checkAdmin(); });
+document.getElementById('import-btn')?.addEventListener('click', async (e) => { e.preventDefault(); checkAdmin(); });
+
+// Load history on start
+renderHistory();
+
+</script>
 </body>
 </html>
