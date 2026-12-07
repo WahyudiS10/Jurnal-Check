@@ -861,13 +861,27 @@ syncBtn.addEventListener('click', async () => {
     syncBtn.disabled = true;
     const syncText = syncBtn.querySelector('.btn-text');
     if (syncText) syncText.textContent = 'Menyinkronkan...';
+
+    // Prompt for admin token (stored in localStorage for session)
+    let adminToken = localStorage.getItem('jc-admin-token');
+    if (!adminToken) {
+        adminToken = prompt('Masukkan ADMIN_TOKEN untuk sync:');
+        if (adminToken) localStorage.setItem('jc-admin-token', adminToken);
+        else {
+            syncBtn.disabled = false;
+            if (syncText) syncText.textContent = 'Sinkronkan dari Google Sheets';
+            return;
+        }
+    }
+
     try {
-        const res = await api('/api/sync', { method: 'POST' });
-        showToast(`Sync selesai: ${res.message || 'OK'}`, 'success');
+        const res = await api('/api/sync', { method: 'POST', body: JSON.stringify({ token: adminToken }) });
+        showToast(`Sync selesai: ${res.message || 'OK'} (journals: ${res.counts?.journals || 0})`, 'success');
         await loadStats();
         await loadData('all', '');
     } catch (err) {
         showToast('Sync gagal: ' + err.message, 'error');
+        localStorage.removeItem('jc-admin-token');
     } finally {
         syncBtn.disabled = false;
         const syncText2 = syncBtn.querySelector('.btn-text');
