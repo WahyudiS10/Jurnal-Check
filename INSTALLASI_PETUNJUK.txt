@@ -66,7 +66,7 @@ OPSI 1: DOWNLOAD LANGSUNG (PALING MUDAH)
 OPSI 2: CLONE DARI GIT REPOSITORY (JIKA TERSEDIA)
 --------------------------------------------------
 # Jika repo tersedia di GitHub:
-git clone https://github.com/tezzaigha/jurnalcheck.git
+git clone https://github.com/tezzaigh4/jurnalcheck.git
 cd jurnalcheck
 # Lanjut ke "Cara Menjalankan Aplikasi"
 
