@@ -11,16 +11,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/WahyudiS10/Jurnal-Check.git"
+    "url": "git+https://github.com/tezzaigh4/Jurnal-Check.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "bugs": {
-    "url": "https://github.com/WahyudiS10/Jurnal-Check/issues"
+    "url": "https://github.com/tezzaigh4/Jurnal-Check/issues"
   },
-  "homepage": "https://github.com/WahyudiS10/Jurnal-Check#readme",
+  "homepage": "https://github.com/tezzaigh4/Jurnal-Check#readme",
   "devDependencies": {
     "wrangler": "^4.171.1"
   }
